@@ -2585,6 +2585,8 @@ function smoothDraw(alpha){
         a.trapdoor(13, 2); a.popspikes(31, 2); a.trapdoor(52, 2); a.pit(147, 150);
         a.unfoe([13, 30, 52, 62, 129, 56]);   // 3.7: weniger Gegner, dafür Maßsprünge
         a.boss();
+        // 4.0-p57: Traumstab-Blöcke in der Arena – mit Feuerkugeln ist der Hüter immer verwundbar (auch ohne Traumblase)
+        a.tiles(9, 158, '%'); a.tiles(9, 178, '%');
         // 4.0-p4: Blasen in der Arena – der Hüter ist in Phase 1 nur im Traum verwundbar (ohne Blase war er unbesiegbar)
         a.bubble(160, 9, { time: 360 }); a.bubble(181, 9, { time: 360 });
         a.funkentuer(142);   // 4.0 Funkenkette: alle 15 Funken von Welt 2 öffnen die Kammer
@@ -7466,7 +7468,11 @@ setLang();menuSignature='';updateInterface();
     }
     hazards=next;
   }
-  function damageWindow(B){return B.ts && !B.dead && B.act && B.inv<=0 && B.ts.windup===0 && B.ts.cool>0 && (dreamPhase===weakLevel(B)||(dreamPhase===2&&!!window.TRAUMSPRUNG_BOSS_NM));}
+  // 4.0-p57: Feuerkugeln treffen immer (außer während er ausholt) – Wunsch: „lässt sich nicht besiegen, weil keine schießen“.
+  // Draufspringen wirkt weiter nur in der richtigen Traumebene (Ring und Mond-/Sonnenzeichen zeigen sie).
+  let kugelTreffer=false;
+  function damageWindow(B){if(B.ts && !B.dead && B.act && B.inv<=0 && B.ts.windup===0 && kugelTreffer)return true;
+    return B.ts && !B.dead && B.act && B.inv<=0 && B.ts.windup===0 && B.ts.cool>0 && (dreamPhase===weakLevel(B)||(dreamPhase===2&&!!window.TRAUMSPRUNG_BOSS_NM));}
   const priorHit=hitB;
   hitB=function(...args){
     if(!boss?.ts)return priorHit.apply(this,args);
@@ -7514,7 +7520,7 @@ setLang();menuSignature='';updateInterface();
     move(B);
     B.x=clamp(B.x,bossArenaStart+34,bossArenaEnd-B.w-30);
     hazardsStep();
-    for(const b of balls){if(b.life>0&&B.inv<=0&&Math.abs(b.x-B.x-32)<38&&Math.abs(b.y-B.y-28)<34){b.life=0;hitB();}}
+    for(const b of balls){if(b.life>0&&B.inv<=0&&Math.abs(b.x-B.x-32)<38&&Math.abs(b.y-B.y-28)<34){b.life=0;kugelTreffer=true;try{hitB();}finally{kugelTreffer=false;}}}
     if(!B.dead && P.x<B.x+B.w&&P.x+P.w>B.x&&P.y<B.y+B.h&&P.y+P.h>B.y){
       if(P.vy>0&&P.y+P.h-B.y<20){if(B.inv<=0)hitB();P.vy=-9.1;}
       else if(P.star>0){if(B.inv<=0)hitB();}
@@ -8018,7 +8024,7 @@ setLang();menuSignature='';updateInterface();
     return;
   }
   window.__traumsprungDreamGateInstalled=true;
-  const VERSION='1.0 (Build 95)';
+  const VERSION='1.0 (Build 96)';
   const KEY_TIME='traumsprung-playtime-v1';
   const KEY_NAME='traumsprung-menu-nickname-v1';
   const KEY_DREAM='traumsprung-menu-realm-v1';
@@ -16668,7 +16674,8 @@ setLang();menuSignature='';updateInterface();
         const y = (boden - 2) * T + 16; monde.push({ x: mx * T + 16, y, ziel: y, got: false, frei: true }); break;
       }
     }
-    const kandidaten = [...hmRewards].filter(([k, v]) => v === 3).map(([k]) => k.split(',').map(Number)).filter(([x]) => frei(x)).sort((a, b) => a[0] - b[0]);
+    // 4.0-p57: nur ?-Blöcke mit freiem Feld darüber – sonst stieg der Mond in einen Stein und war nicht erreichbar
+    const kandidaten = [...hmRewards].filter(([k, v]) => v === 3).map(([k]) => k.split(',').map(Number)).filter(([x, y]) => frei(x) && grid[y - 1]?.[x] === ' ' && grid[y - 2]?.[x] === ' ').sort((a, b) => a[0] - b[0]);
     if (!kandidaten.length) return;
     const gewaehlt = [];
     let letzteGruppe = -99;
@@ -16693,7 +16700,9 @@ setLang();menuSignature='';updateInterface();
     const priorSpawn = IT.spawn;
     IT.spawn = function (m, tx, ty) {
       if (m !== 16) return priorSpawn.apply(this, arguments);
-      monde.push({ x: tx * T + 16, y: ty * T + 16, ziel: (ty - 1) * T + 10, got: false });
+      // steigt nach oben; ist darüber ein Stein, erscheint er unter dem Block (immer erreichbar)
+      const oben = grid[ty - 1]?.[tx] === ' ';
+      monde.push({ x: tx * T + 16, y: ty * T + 16, ziel: oben ? (ty - 1) * T + 10 : (ty + 1) * T + 16, got: false });
       if (typeof snd === 'function') { snd(330, .3, 'sine', .04); snd(247, .4, 'triangle', .03); }
     };
   }
@@ -16767,7 +16776,7 @@ setLang();menuSignature='';updateInterface();
     if (state === 'play' && P && !P.dead) {
       // Schattenmond: steigt aus dem Block, schwebt; Berühren = Albtraum (im erzwungenen Albtraum: Licht auffüllen)
       for (const m of monde) {
-        if (m.got) continue; if (m.y > m.ziel) m.y = Math.max(m.ziel, m.y - 1.5);
+        if (m.got) continue; if (m.y > m.ziel) m.y = Math.max(m.ziel, m.y - 1.5); else if (m.y < m.ziel) m.y = Math.min(m.ziel, m.y + 1.5);
         if (Math.abs(P.x + 11 - m.x) < 20 && Math.abs(P.y + 14 - m.y) < 24) {
           m.got = true; for (let i = 0; i < 24; i++) spark(m.x, m.y, i % 2 ? '#ff4a6a' : '#2a0a2e', 1);
           if (dreamPhase === 2) { const L = window.TRAUMSPRUNG_LICHT; if (L) L.set(1); } else wechsel();
@@ -20685,6 +20694,8 @@ window.TRAUMSPRUNG_ZIEL = function (fx, fy) {
  *   - nicht in Boss-Leveln, Verfolgungsleveln (Schattenwand), Wasserstrecken, am Start und vor dem Ziel
  * Parkour-Abschnitt: jedes normale Level bekommt vor der letzten Strecke zum Ziel 36 neu gebaute Felder
  * (Felsensprung, Federturm oder Wolkenbrücke) mit Gruben, Mauern, Felsen, Wackelwolken, Federn, Ziegeln und Gegnern.
+ * 4.0-p57: davor zusätzlich ein Umweg-Abschnitt (44 Felder: hohe Mauer mit Treppe weiter hinten oder Ziegeldecke zum Zerschlagen)
+ * und zwei weitere Ziegelstücke (lange Reihe, Doppelreihe).
  * Gleiches Level = gleiche Stücke (fester Zufall je Level). Abschaltbar: window.TRAUMSPRUNG_PARKOUR_OFF = true
  */
 'use strict';
@@ -20750,6 +20761,9 @@ window.TRAUMSPRUNG_ZIEL = function (fx, fy) {
     // Stein: ein Block hoch – passt auch unter Ziegelreihen (Reihe 8)
     stein: { vor: 2, w: 1, nach: 2, ab: 1, oben: 9, bau(x) { grid[11][x] = '#'; } },
     ziegel: { vor: 0, w: 5, nach: 0, ab: 1, oben: 4, bau(x) { const s = 'B?BB?'; for (let i = 0; i < 5; i++) grid[8][x + i] = s[i]; } },
+    // 4.0-p57: mehr Ziegel (Giana) – lange Reihe und Doppelreihe (unten Ziegel, oben Fragezeichen)
+    ziegelLang: { vor: 0, w: 7, nach: 0, ab: 1, oben: 4, bau(x) { const s = 'BB?BB?B'; for (let i = 0; i < 7; i++) grid[8][x + i] = s[i]; } },
+    ziegelDoppel: { vor: 0, w: 5, nach: 0, ab: 2, oben: 3, bau(x) { const u = 'BBBBB', o = ' B?B '; for (let i = 0; i < 5; i++) { grid[8][x + i] = u[i]; if (o[i] !== ' ') grid[4][x + i] = o[i]; } } },
     kletter: { vor: 3, w: 11, nach: 3, ab: 3, oben: 2, bau(x) {
       fels(x, 9, 3); fels(x + 4, 7, 3); fels(x + 8, 5, 3);
       for (let i = 0; i < 3; i++) { perle(x + i, 8); perle(x + 4 + i, 6); perle(x + 8 + i, 4); }
@@ -20859,6 +20873,37 @@ window.TRAUMSPRUNG_ZIEL = function (fx, fy) {
       a.tiles(8, o + 28, 'B?B?B'); a.foe(o + 30, 0);
     }
   ];
+  // 4.0-p57 Umweg-Abschnitte (Wunsch: „mehr Hindernisse, wo man auch mal zurücklaufen muss, um den Weg zu finden – Giana-mäßig“).
+  // Eine Mauer (6 Felder hoch) versperrt den Boden; den Weg findet man nur, wenn man zurückgeht bzw. Ziegel zerschlägt.
+  const NU = 44;
+  const UMWEGE = [
+    // D Hohe Mauer: Treppe aus Steinplatten beginnt weit vor der Mauer, oben führt eine Steinbrücke hinüber.
+    //   Unter der Brücke: Sackgasse mit Gegner und Blasenblock; über der Brücke ein Geheim-Ziegel mit Fragezeichen.
+    (a, o, lv) => {
+      a.pearls(10, o + 1, o + 3);
+      a.tiles(9, o + 5, '###'); a.pearls(8, o + 5, o + 7);
+      a.tiles(7, o + 9, '#?#'); a.pearls(6, o + 9, o + 11);
+      a.tiles(5, o + 13, '##########'); a.pearls(4, o + 14, o + 21);
+      a.tiles(2, o + 16, 'B?B');
+      a.tiles(9, o + 17, 'w'); a.foe(o + 19, 0);
+      a.column(o + 23, 6); a.column(o + 24, 6);
+      a.tiles(8, o + 29, 'B?BB?B'); a.foe(o + 33, lv >= 2 ? 1 : 0);
+      a.pit(o + 37, o + 38); a.arc(o + 36, [9, 8, 8, 9]);
+      a.column(o + 41, 1);
+    },
+    // E Ziegeldecke: unter einer langen Ziegeldecke endet der Gang an einer Mauer. Ziegel von unten zerschlagen,
+    //   durch das Loch nach oben, über die Decke und die Mauer. Links verhindert ein Steinkopf den bequemen Aufstieg.
+    (a, o, lv) => {
+      a.pearls(10, o + 1, o + 3);
+      a.tiles(5, o + 4, '#'); a.tiles(6, o + 4, '#'); a.tiles(7, o + 4, '#'); a.tiles(8, o + 4, '#');
+      a.tiles(9, o + 5, '?BBBBBBBBBBBBB'); a.pearls(11, o + 8, o + 16);
+      a.pearls(7, o + 7, o + 16); a.tiles(5, o + 12, 'w');
+      a.column(o + 19, 6); a.column(o + 20, 6); a.pearls(5, o + 19, o + 20);
+      a.tiles(8, o + 25, 'B?B'); a.foe(o + 28, 0);
+      a.pit(o + 32, o + 33); a.arc(o + 31, [9, 8, 8, 9]);
+      a.column(o + 38, 1); a.tiles(8, o + 40, 'B?B');
+    }
+  ];
   let abschnitt = null;
   function hatBei(o, ab, altW, tiefe = 0, gesehen = new Set()) {
     if (!o || typeof o !== 'object' || tiefe > 5 || gesehen.has(o)) return false; gesehen.add(o);
@@ -20885,26 +20930,31 @@ window.TRAUMSPRUNG_ZIEL = function (fx, fy) {
       if (hatBei(H_(k), ins - 1, altW)) return;
     for (const k of ['HIDDEN', 'GHOSTS', 'NMISLES']) { const v = H_(k); if (v) for (const key of v.keys()) if (+String(key).split(',')[0] >= ins) return; }
     // verschieben
-    for (let r = 0; r < H; r++) grid[r].splice(ins, 0, ...Array.from({ length: N }, () => r >= 12 ? '#' : ' '));
-    W += N; goalTile += N;
-    const dx = N * T, schieb = q => { if (q && typeof q.x === 'number' && q.x >= ins * T) q.x += dx; };
+    const NN = N + NU;
+    for (let r = 0; r < H; r++) grid[r].splice(ins, 0, ...Array.from({ length: NN }, () => r >= 12 ? '#' : ' '));
+    W += NN; goalTile += NN;
+    const dx = NN * T, schieb = q => { if (q && typeof q.x === 'number' && q.x >= ins * T) q.x += dx; };
     for (const g of gems) schieb(g);
     for (const f of foes) { if (f.x >= ins * T) { f.x += dx; if (typeof f.x0 === 'number') f.x0 += dx; } }
     for (const q of dreamSeals || []) schieb(q);
     for (const q of levelDreamOrbs || []) schieb(q);
     for (const q of H_('CRYSTALS') || []) schieb(q);
-    for (const k of ['RESTART', 'NMRESTART']) { const v = H_(k); if (v) for (let i = 0; i < v.length; i++) if (v[i] >= ins) v[i] += N; }
-    for (let i = 0; i < cpTiles.length; i++) if (cpTiles[i] >= ins) cpTiles[i] += N;
+    for (const k of ['RESTART', 'NMRESTART']) { const v = H_(k); if (v) for (let i = 0; i < v.length; i++) if (v[i] >= ins) v[i] += NN; }
+    for (let i = 0; i < cpTiles.length; i++) if (cpTiles[i] >= ins) cpTiles[i] += NN;
     const schluessel = m => { if (!m) return m; const neu = m instanceof Map ? new Map() : new Set();
-      for (const e of (m instanceof Map ? m.entries() : m.values())) { const k = m instanceof Map ? e[0] : e; const [x, r] = String(k).split(','); const nk = +x >= ins ? (+x + N) + ',' + r : k; m instanceof Map ? neu.set(nk, e[1]) : neu.add(nk); }
+      for (const e of (m instanceof Map ? m.entries() : m.values())) { const k = m instanceof Map ? e[0] : e; const [x, r] = String(k).split(','); const nk = +x >= ins ? (+x + NN) + ',' + r : k; m instanceof Map ? neu.set(nk, e[1]) : neu.add(nk); }
       return neu; };
     hmRewards = schluessel(hmRewards); hmBricks = schluessel(hmBricks);
     window.TRAUMSPRUNG_HM_BRICKITEMS = schluessel(H_('BRICKITEMS')); window.TRAUMSPRUNG_HM_ISLES = schluessel(H_('ISLES'));
     // bauen
+    // erst der Umweg (D/E), dann der Parkour-Abschnitt (A/B/C) – je mit Neustartpunkt am Anfang
     a.restart(ins + 1);
+    const u = level % UMWEGE.length;
+    UMWEGE[u](a, ins, level);
+    a.restart(ins + NU + 1);
     const v = (level * 5 + 1) % VORLAGEN.length;
-    VORLAGEN[v](a, ins, level);
-    abschnitt = { von: ins, bis: ins + N - 1, vorlage: 'ABC'[v] };
+    VORLAGEN[v](a, ins + NU, level);
+    abschnitt = { von: ins, bis: ins + NN - 1, vorlage: 'DE'[u] + 'ABC'[v], umweg: { von: ins, bis: ins + NU - 1, art: 'DE'[u] } };
   }
   function einhaengen() {
     const def = window.TRAUMSPRUNG_HANDMADE?.[level];
@@ -22246,6 +22296,51 @@ window.TRAUMSPRUNG_EN = {
   // Einstellungen: der Sprachpunkt (engine.js) schaltet lang um – danach alles neu übersetzen
   let letzte = typeof lang !== 'undefined' ? lang : 'de';
   setInterval(() => { if (typeof lang !== 'undefined' && lang !== letzte) { letzte = lang; try { if (typeof setLang === 'function') setLang(); } catch (_) { } alles(); try { if (typeof menuSignature !== 'undefined') menuSignature = ''; updateInterface?.(); } catch (_) { } } }, 400);
+})();
+
+</script><script>/* src/systems/aufraeumen-40.js */
+/* Traumsprung 4.0-p57 – Letzte Prüfung nach dem Levelaufbau (wird als letztes Modul geladen).
+ *
+ * Viele Module setzen nacheinander Blöcke, Hindernisse und Sammelsachen. Dieses Modul sorgt danach dafür, dass
+ * nichts Sammelbares in einem festen Feld steckt (Wunsch: „manche Albtraumkugeln lassen sich nicht einsammeln“):
+ *   – Schattenperlen und die Schattenkugel: liegt eine in einem Feld, das im Albtraum fest ist (auch Albtraum-Felsen,
+ *     Pegel- und Wassertüren), rückt sie bis zu drei Felder nach oben in ein freies Feld; geht das nicht, entfällt sie.
+ *   – normale Perlen (Traumdiamanten) in festen Feldern ebenso (Ziegel und ?-Blöcke ausgenommen – dort sind es Belohnungen).
+ * Abschaltbar: window.TRAUMSPRUNG_AUFRAEUMEN_OFF = true
+ */
+'use strict';
+(function () {
+  if (typeof build !== 'function') return;
+  const FEST = '#BX?KPCJIQY';
+  function frei(tx, ty, nmi) {
+    const g = grid[ty]?.[tx]; if (g === undefined) return false;
+    if (nmi.has(tx + ',' + ty)) return false;
+    return !FEST.includes(g) || g === ' ';
+  }
+  function rette(o, nmi) {
+    const tx = Math.floor(o.x / T), ty = Math.floor(o.y / T);
+    if (frei(tx, ty, nmi)) return true;
+    for (let k = 1; k <= 3; k++) if (ty - k >= 1 && frei(tx, ty - k, nmi)) { o.y -= k * T; return true; }
+    return false;
+  }
+  const priorBuild = build;
+  build = function () {
+    const r = priorBuild.apply(this, arguments);
+    if (window.TRAUMSPRUNG_AUFRAEUMEN_OFF || !(level > 0) || !window.TRAUMSPRUNG_LEVEL_HANDMADE) return r;
+    const nmi = window.TRAUMSPRUNG_HM_NMISLES || new Set();
+    const bericht = { verschoben: 0, entfernt: 0 };
+    const sch = window.TRAUMSPRUNG_WELTWECHSEL?.schatten?.();
+    if (Array.isArray(sch)) for (let i = sch.length - 1; i >= 0; i--) {
+      const y0 = sch[i].y; if (!rette(sch[i], nmi)) { sch.splice(i, 1); bericht.entfernt++; } else if (sch[i].y !== y0) bericht.verschoben++;
+    }
+    const k = window.TRAUMSPRUNG_SCHATZ?.kugel?.(); if (k) { const y0 = k.y; if (!rette(k, nmi)) { k.got = true; bericht.entfernt++; } else if (k.y !== y0) bericht.verschoben++; }
+    if (typeof gems !== 'undefined') for (const g of gems) {
+      if (g.got) continue; const tx = Math.floor(g.x / T), ty = Math.floor(g.y / T), c = grid[ty]?.[tx];
+      if (c && c !== ' ' && '#XKPCJIQY'.includes(c)) { const y0 = g.y; if (!rette(g, new Set())) { g.got = 1; bericht.entfernt++; } else if (g.y !== y0) bericht.verschoben++; }
+    }
+    window.TRAUMSPRUNG_AUFRAEUMEN_BERICHT = bericht;
+    return r;
+  };
 })();
 
 </script>
