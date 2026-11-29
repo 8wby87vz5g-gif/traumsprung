@@ -8066,7 +8066,7 @@ setLang();menuSignature='';updateInterface();
     return;
   }
   window.__traumsprungDreamGateInstalled=true;
-  const VERSION='1.0 (Build 101)';
+  const VERSION='1.0 (Build 102)';
   const KEY_TIME='traumsprung-playtime-v1';
   const KEY_NAME='traumsprung-menu-nickname-v1';
   const KEY_DREAM='traumsprung-menu-realm-v1';
@@ -18868,7 +18868,7 @@ setLang();menuSignature='';updateInterface();
     cx.arc(x0, y0, r0, w - Math.PI / 2, w + Math.PI / 2, true); cx.closePath();
   }
   function gliedKette(p, r, col, hellKante) {
-    cx.beginPath(); for (let i = 0; i + 2 < p.length; i += 2) kapsel(p[i], p[i + 1], p[i + 2], p[i + 3], r[i / 2] + .42, r[i / 2 + 1] + .42); cx.fillStyle = OL; cx.fill('nonzero');
+    cx.beginPath(); for (let i = 0; i + 2 < p.length; i += 2) kapsel(p[i], p[i + 1], p[i + 2], p[i + 3], r[i / 2] + .7, r[i / 2 + 1] + .7); cx.fillStyle = OL; cx.fill('nonzero');
     cx.beginPath(); for (let i = 0; i + 2 < p.length; i += 2) kapsel(p[i], p[i + 1], p[i + 2], p[i + 3], r[i / 2], r[i / 2 + 1]); cx.fillStyle = col; cx.fill('nonzero');
     if (hellKante) { cx.strokeStyle = hellKante; cx.lineWidth = .4; cx.beginPath();
       for (let i = 0; i + 2 < p.length; i += 2) { const dx = p[i + 2] - p[i], dy = p[i + 3] - p[i + 1], L = Math.hypot(dx, dy) || .01; let nx = -dy / L, ny = dx / L; if (nx * .6 - ny * .8 < 0) { nx = -nx; ny = -ny; }
@@ -18960,23 +18960,23 @@ setLang();menuSignature='';updateInterface();
     // Standfuß auf den Boden setzen (am Boden), in der Luft feste Hüfthöhe
     const spitze = ff => Math.max(0, Math.sin(-ff * GRAD) * 2.6);   // Stiefelspitze zeigt nach unten (Abdrücken)
     const HY = air ? -12.6 + q.hy : -Math.max(bN[3] + spitze(q.fF), bF[3] + spitze(q.fB)) + .05, HX = 0;
-    const SX = .5, SY = HY - 7.8, KX = 1.15, KY = HY - 11.9;
+    const SX = .5, SY = HY - 7.8, KX = 1.2, KY = HY - 12.5;
     const lean = q.lean * GRAD;
     const phase2 = AN.ph / 8 * Math.PI * 4;   // zweimal pro Zyklus (für Wippen von Saum und Funke)
     const schaukel = imZyklus ? Math.sin(phase2) * AN.lw : 0;
-    // Gedämpfte Farben (etwas zur Nacht hin gemischt)
-    const jH = mischen(F.gewand[0], '#ffffff', .06), jD = mischen(F.gewand[1], NACHT, .08), jS = mischen(F.gewand[1], '#05060f', .35);
-    const hoseH = mischen(F.hose[0], '#5a6aa8', .25), hoseD = mischen(F.hose[1], '#05060f', .1);
-    const kapH = mischen(F.kapuze[0], '#ffffff', .06), kapD = mischen(F.kapuze[1], NACHT, .1);
-    const stH = mischen(F.stiefel[1], '#2a1c14', .35), stD = mischen(F.stiefel[1], '#05060f', .5);
+    // 4.0-p63: Farben wie die Spielwelt – kräftig und leuchtend (Nachtblau, Türkis, Gold), nicht mehr gedämpft
+    const jH = farbe(F.gewand[0]), jD = farbe(F.gewand[1]), jS = farbe(F.gewand2 ? F.gewand2[1] : F.gewand[1]);
+    const hoseH = mischen(F.hose[0], '#101430', .1), hoseD = mischen(F.hose[1], '#05060f', .2);   // Hose deutlich dunkler als der Mantel
+    const kapH = farbe(F.kapuze[0]), kapD = farbe(F.kapuze[1]);
+    const stH = farbe(F.stiefel[0]), stD = farbe(F.stiefel[1]);
     const haut0 = F.haut[0], haut1 = F.haut[1], LICHT = 'rgba(200,225,255,.28)';
     const zeichneBein = (b, fuss, bx, hinten) => {
       const [kx, ky, fx, fy] = b, hx0 = HX + bx;
-      gliedKette([hx0, HY, hx0 + kx, HY + ky, hx0 + fx, HY + fy - 1.6], [1.55, 1.12, .9], hinten ? hoseD : hoseH, hinten ? 0 : LICHT);
+      gliedKette([hx0, HY, hx0 + kx, HY + ky, hx0 + fx, HY + fy - 1.6], [1.85, 1.35, 1.1], hinten ? hoseD : hoseH, hinten ? 0 : LICHT);
       if (!hinten) el(hx0 + kx + .3, HY + ky, .5, .35, 'rgba(255,255,255,.12)', 0, 0);   // Kniefalte
       cx.save(); cx.translate(hx0 + fx, HY + fy); cx.rotate(-fuss * GRAD);
       cx.beginPath(); cx.moveTo(-1.2, -2.6); cx.lineTo(-1.35, -.4); cx.quadraticCurveTo(-1.3, 0, -.8, 0); cx.lineTo(2.5, 0); cx.quadraticCurveTo(3, -.2, 2.7, -1); cx.quadraticCurveTo(1.6, -1.6, .9, -1.7); cx.lineTo(.9, -2.6); cx.closePath();
-      cx.fillStyle = hinten ? stD : vg(-2.6, 0, stH, stD); cx.fill(); cx.strokeStyle = OL; cx.lineWidth = .4; cx.stroke();
+      cx.fillStyle = hinten ? stD : vg(-2.6, 0, stH, stD); cx.fill(); cx.strokeStyle = OL; cx.lineWidth = .8; cx.stroke();
       cx.fillStyle = hinten ? 'rgba(40,160,160,.5)' : F.futter; cx.fillRect(-1.25, -2.75, 2.2, .45);
       cx.fillStyle = hinten ? 'rgba(200,220,230,.35)' : 'rgba(225,240,245,.8)'; cx.fillRect(-1.2, -.35, 4, .35);
       if (P.boots) { cx.fillStyle = 'rgba(220,255,250,.9)'; cx.beginPath(); cx.moveTo(-1.2, -2.2); cx.quadraticCurveTo(-4, -4.8, -4.4, -2); cx.quadraticCurveTo(-3, -2.2, -1.2, -1.4); cx.fill(); }
@@ -18985,11 +18985,11 @@ setLang();menuSignature='';updateInterface();
     const arm = (dx, ob, ell, hinten) => {
       const ax = SX + dx, ay = SY + .7, u = ob * GRAD, f = (ob + ell) * GRAD;
       const ex = ax + OA2 * Math.sin(u), ey = ay + OA2 * Math.cos(u), hx = ex + UA2 * Math.sin(f), hy = ey + UA2 * Math.cos(f);
-      gliedKette([ax, ay, ex, ey, hx, hy], [1.25, .98, .78], hinten ? jS : jH, hinten ? 0 : LICHT);
+      gliedKette([ax, ay, ex, ey, hx, hy], [1.5, 1.18, .95], hinten ? jS : jH, hinten ? 0 : LICHT);
       const w = Math.atan2(hy - ey, hx - ex);
       cx.save(); cx.translate(hx, hy); cx.rotate(w);
       cx.fillStyle = hinten ? 'rgba(30,120,130,.7)' : F.futter; cx.fillRect(-.5, -.85, .5, 1.7);
-      cx.beginPath(); cx.ellipse(.65, 0, .9, .68, 0, 0, 7); cx.fillStyle = hinten ? mischen(haut1, NACHT, .35) : vg(-1, 1, haut1, mischen(haut1, NACHT, .2)); cx.fill(); cx.strokeStyle = OL; cx.lineWidth = .35; cx.stroke();
+      cx.beginPath(); cx.ellipse(.8, 0, 1.15, .92, 0, 0, 7); cx.fillStyle = hinten ? mischen(haut1, NACHT, .35) : vg(-1, 1, haut1, mischen(haut1, NACHT, .2)); cx.fill(); cx.strokeStyle = OL; cx.lineWidth = .7; cx.stroke();
       cx.restore();
       if (!hinten && (feuer || wurf > 0)) { const g = cx.createRadialGradient(hx, hy, .3, hx, hy, 5); g.addColorStop(0, feuer ? 'rgba(255,190,100,.8)' : 'rgba(255,230,160,.6)'); g.addColorStop(1, 'rgba(255,160,60,0)'); cx.fillStyle = g; cx.beginPath(); cx.arc(hx, hy, 5, 0, 7); cx.fill(); }
     };
@@ -19002,7 +19002,7 @@ setLang();menuSignature='';updateInterface();
       const hebt = schalWind * 5.5, haengt = (1 - Math.min(1, schalWind)) * 8.5;
       const ax = SX - 1.6, ay = SY - .5 + oy, mx = ax - laenge * .5, my = ay + haengt * .5 - hebt * .5 + w1, ex = ax - laenge * (.5 + schalWind * .5), ey = ay + haengt - hebt + w2;
       cx.beginPath(); cx.moveTo(ax, ay - dicke * .5); cx.quadraticCurveTo(mx, my - dicke * .5, ex, ey - dicke * .25); cx.lineTo(ex - .2, ey + dicke * .35); cx.quadraticCurveTo(mx, my + dicke * .55, ax, ay + dicke * .55); cx.closePath();
-      cx.fillStyle = vg(ay - 3, ay + 8, F.schal[0], F.schal[1]); cx.fill(); cx.strokeStyle = OL; cx.lineWidth = .4; cx.stroke();
+      cx.fillStyle = vg(ay - 3, ay + 8, F.schal[0], F.schal[1]); cx.fill(); cx.strokeStyle = OL; cx.lineWidth = .8; cx.stroke();
       cx.strokeStyle = 'rgba(0,40,50,.35)'; cx.lineWidth = .35; cx.beginPath(); cx.moveTo(ax - .5, ay + .1); cx.quadraticCurveTo(mx, my + .1, ex + .5, ey + .1); cx.stroke();
       // Fransen
       cx.strokeStyle = F.schal[1]; cx.lineWidth = .3; for (let i = 0; i < 3; i++) { cx.beginPath(); cx.moveTo(ex - .1, ey - dicke * .2 + i * dicke * .25); cx.lineTo(ex - 1, ey - dicke * .2 + i * dicke * .25 + w2 * .1); cx.stroke(); }
@@ -19029,7 +19029,7 @@ setLang();menuSignature='';updateInterface();
       cx.quadraticCurveTo(HX + 3.2, HY + 1.2, HX + 2.4, HY - 1.4);
       cx.quadraticCurveTo(SX + 3.5, SY + 4, SX + 2.7, SY - .3);
       cx.quadraticCurveTo(SX, SY - 1.5, SX - 2.7, SY - .3); cx.closePath(); };
-    mantel(); cx.fillStyle = vg(SY - 1, HY + 4, jH, jD); cx.fill(); cx.strokeStyle = OL; cx.lineWidth = .45; cx.stroke();
+    mantel(); cx.fillStyle = vg(SY - 1, HY + 4, jH, jD); cx.fill(); cx.strokeStyle = OL; cx.lineWidth = .85; cx.stroke();
     cx.save(); mantel(); cx.clip();
     // Schatten auf der Rückseite, Licht vorn
     let g = cx.createLinearGradient(SX - 3.5, 0, SX + 3.5, 0); g.addColorStop(0, 'rgba(4,6,20,.45)'); g.addColorStop(.45, 'rgba(4,6,20,0)'); g.addColorStop(.85, 'rgba(190,220,255,0)'); g.addColorStop(1, 'rgba(190,220,255,.22)');
@@ -19045,7 +19045,7 @@ setLang();menuSignature='';updateInterface();
     // Gürtel mit goldener Schnalle
     cx.strokeStyle = 'rgba(8,10,30,.75)'; cx.lineWidth = .8; cx.beginPath(); cx.moveTo(HX - 2.6, HY - 1.3); cx.quadraticCurveTo(HX, HY - .7, HX + 2.5, HY - 1.4); cx.stroke();
     cx.strokeStyle = F.saum; cx.lineWidth = .3; cx.stroke();
-    cx.fillStyle = '#e8c35a'; cx.fillRect(HX + 1.3, HY - 1.75, .9, .8); cx.strokeStyle = OL; cx.lineWidth = .25; cx.strokeRect(HX + 1.3, HY - 1.75, .9, .8);
+    cx.fillStyle = '#e8c35a'; cx.fillRect(HX + 1.3, HY - 1.75, .9, .8); cx.strokeStyle = OL; cx.lineWidth = .5; cx.strokeRect(HX + 1.3, HY - 1.75, .9, .8);
     // Saum in Türkis
     cx.strokeStyle = F.saum; cx.globalAlpha = .7; cx.lineWidth = .4; cx.beginPath(); cx.moveTo(HX - 3.7 - wehen, HY + 3.4); cx.quadraticCurveTo(HX - .2, HY + 4, HX + 3.5, HY + 3); cx.stroke(); cx.globalAlpha = 1;
     });
@@ -19054,13 +19054,13 @@ setLang();menuSignature='';updateInterface();
     // Kopf, Schal, naher Arm, Funke (mit dem Oberkörper geneigt; der Kopf gleicht die Neigung teilweise aus)
     oberkoerper(() => {
     const nick = (q.head - q.lean * .55) * GRAD + (imZyklus ? Math.sin(phase2) * .02 : 0);
-    cx.save(); cx.translate(KX, KY); cx.rotate(nick);
+    cx.save(); cx.translate(KX, KY); cx.rotate(nick); cx.scale(1.22, 1.22);   // Kopf etwas größer – passend zum Spielstil
     const zw = Math.sin(t / 12) * .5 * wellen + schalWind * 1.2 + (faellt ? 1.1 : 0);
     // Kapuzenzipfel und Überwurf auf den Schultern
     cx.beginPath(); cx.moveTo(-1, -4); cx.quadraticCurveTo(-4.7, -4.5 - zw * .3, -6.3, -1.8 - zw); cx.quadraticCurveTo(-4.5, -.5, -3.8, 3.8); cx.quadraticCurveTo(-1, 5, 1.4, 3.6); cx.closePath();
-    cx.fillStyle = vg(-4, 4, kapH, kapD); cx.fill(); cx.strokeStyle = OL; cx.lineWidth = .45; cx.stroke();
+    cx.fillStyle = vg(-4, 4, kapH, kapD); cx.fill(); cx.strokeStyle = OL; cx.lineWidth = .85; cx.stroke();
     // Kapuze
-    cx.beginPath(); cx.ellipse(0, -.2, 3.6, 4, 0, 0, 7); cx.fillStyle = vg(-4.2, 3.8, kapH, kapD); cx.fill(); cx.strokeStyle = OL; cx.lineWidth = .45; cx.stroke();
+    cx.beginPath(); cx.ellipse(0, -.2, 3.6, 4, 0, 0, 7); cx.fillStyle = vg(-4.2, 3.8, kapH, kapD); cx.fill(); cx.strokeStyle = OL; cx.lineWidth = .85; cx.stroke();
     // Öffnung mit Schatten (Tiefe)
     cx.beginPath(); cx.ellipse(1.55, .45, 2.35, 2.95, -.08, 0, 7); cx.fillStyle = '#0d1026'; cx.fill();
     // Gesicht im Profil: Stirn, Nase, Lippen, Kinn
@@ -19075,19 +19075,20 @@ setLang();menuSignature='';updateInterface();
     else { cx.moveTo(.1, -2.7); cx.quadraticCurveTo(2.5, -3.1, 3.2, -1.2); cx.quadraticCurveTo(1.9, -1.8, 1, -1.6); cx.quadraticCurveTo(.5, -1.5, .1, -1.2); }
     cx.closePath(); cx.fill();
     // Auge, Braue, Wange
-    if (blinzel > 0) { cx.strokeStyle = '#2a1a22'; cx.lineWidth = .3; cx.beginPath(); cx.moveTo(1.9, -.25); cx.quadraticCurveTo(2.3, 0, 2.7, -.25); cx.stroke(); }
-    else { cx.fillStyle = stern ? '#c88a10' : '#16121c'; cx.beginPath(); cx.ellipse(2.3, -.25, .36, .46, .1, 0, 7); cx.fill(); el(2.42, -.38, .1, .1, 'rgba(255,255,255,.85)', 0, 0); }
+    if (blinzel > 0) { cx.strokeStyle = '#2a1a22'; cx.lineWidth = .4; cx.beginPath(); cx.moveTo(1.8, -.1); cx.quadraticCurveTo(2.3, .25, 2.85, -.1); cx.stroke(); }
+    else { cx.fillStyle = stern ? '#c88a10' : F.auge || '#1c6a8a'; cx.beginPath(); cx.ellipse(2.3, -.1, .55, .74, .1, 0, 7); cx.fill(); cx.fillStyle = '#0e1426'; cx.beginPath(); cx.ellipse(2.4, -.05, .3, .45, .1, 0, 7); cx.fill(); el(2.5, -.45, .2, .2, '#ffffff', 0, 0); el(2.15, .3, .09, .09, 'rgba(255,255,255,.8)', 0, 0); }
     cx.strokeStyle = 'rgba(40,24,30,.55)'; cx.lineWidth = .25; cx.beginPath(); cx.moveTo(1.8, -1); cx.lineTo(2.8, -1.05); cx.stroke();
-    el(2.1, 1.25, .6, .32, F.wange, 0, 0);
+    el(2.0, 1.4, .85, .45, F.wange, 0, 0);
     cx.restore();
     // Futterkante und Lichtkante der Kapuze
     cx.strokeStyle = F.futter; cx.lineWidth = .45; cx.beginPath(); cx.ellipse(1.55, .45, 2.35, 2.95, -.08, -1.9, 1.5); cx.stroke();
     cx.strokeStyle = 'rgba(200,225,255,.4)'; cx.lineWidth = .4; cx.beginPath(); cx.ellipse(0, -.2, 3.35, 3.75, 0, -2.6, -.6); cx.stroke();
+    el(-1.2, -2.6, 1.1, .55, 'rgba(255,255,255,.35)', -.5, 0);   // Glanzlicht wie bei Blöcken und Diamanten
     if (stern) { cx.strokeStyle = '#ffd24a'; cx.lineWidth = .45; cx.beginPath(); cx.ellipse(0, -.2, 3.6, 4, 0, -2.9, -.2); cx.stroke(); funkeForm(1.4, -3.6, 1.05, '#fff3b0'); }
     if (K.hut && K.hut !== 'keiner') { cx.save(); cx.translate(0, -.5); cx.scale(.42, .42); hut(K.hut, F); cx.restore(); }
     cx.restore();
     // Schal um den Hals (Knoten vorn)
-    cx.beginPath(); cx.ellipse(SX + .3, SY - .4, 3, 1.3, -.08, 0, 7); cx.fillStyle = vg(SY - 2, SY + 1, F.schal[0], F.schal[1]); cx.fill(); cx.strokeStyle = OL; cx.lineWidth = .4; cx.stroke();
+    cx.beginPath(); cx.ellipse(SX + .3, SY - .4, 3.4, 1.6, -.08, 0, 7); cx.fillStyle = vg(SY - 2, SY + 1.2, F.schal[0], F.schal[1]); cx.fill(); cx.strokeStyle = OL; cx.lineWidth = .8; cx.stroke();
     el(SX + 2.2, SY + .2, .9, .8, F.schal[1], 0, .35);
     arm(.9, q.uF, q.eF, false);
     // Traumfunke vor der Brust: warmes Licht, das auf Mantel und Gesicht fällt
