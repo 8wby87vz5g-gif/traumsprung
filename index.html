@@ -395,6 +395,11 @@ body.mobile-playing .touch-control.mobile-pressed{box-shadow:0 0 16px #ffe3a377,
   body.mobile-playing .mobile-jump-visual strong{font-size:clamp(34px,11vh,48px)!important}
   body.mobile-playing .mobile-jump-visual small{font-size:clamp(11px,3.4vh,14px)!important}
 }
+#vollbild-hinweis{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:rgba(10,6,24,.72);padding:max(12px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+#vollbild-hinweis[hidden]{display:none}
+#vollbild-hinweis .vh-karte{max-width:420px;max-height:100%;overflow:auto;background:#24173f;color:#fff6e0;border:2px solid #6fe3d6;border-radius:16px;padding:14px 18px;font:15px/1.4 system-ui,sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.5)}
+#vollbild-hinweis b{color:#ffe08a}#vollbild-hinweis ol{margin:6px 0 6px 20px;padding:0}#vollbild-hinweis p{margin:6px 0}#vollbild-hinweis .vh-klein{font-size:13px;opacity:.8}
+#vollbild-hinweis .vh-ok{margin-top:8px;width:100%;min-height:44px;border:0;border-radius:12px;background:#6fe3d6;color:#1a1030;font-weight:700;font-size:16px}
 </style><style>
 /* TRAUMSPRUNG 2.8 — Dream Gate. Self-contained, offline, responsive menu. */
 :root{
@@ -6045,7 +6050,7 @@ setLang();menuSignature='';updateInterface();
     }
     scheduleLayout();
   }
-  async function switchMode() {
+  let switchMode = async function () {
     if (immersive || isNative()) {
       setImmersive(false);
       if (isNative()) {
@@ -6072,7 +6077,7 @@ setLang();menuSignature='';updateInterface();
       } catch (_) { /* e.g. Safari: CSS immersive fallback */ }
     }
     scheduleLayout();
-  }
+  };
   // All original keyboard, HUD, gameplay and touch handlers remain in place;
   // only the fullscreen action gets a more robust implementation.
   const originalPress = press;
@@ -6080,6 +6085,43 @@ setLang();menuSignature='';updateInterface();
     if (key === 'u') { if (down) switchMode(); return; }
     return originalPress(key, down);
   };
+  // 4.0-p58: Browser erlauben Vollbild nur nach einer „echten“ Geste. Ein Fingertipp zählt
+  // erst beim Loslassen (click), nicht bei pointerdown – deshalb ging der Knopf am Handy nicht.
+  // Die Vollbild-Knöpfe schalten daher beim click; pointerdown wird für sie abgefangen.
+  window.addEventListener('pointerdown', e => {
+    const b = e.target.closest?.('button[data-k="u"]');
+    if (b) { e.stopPropagation(); e.preventDefault(); }
+  }, true);
+  document.querySelectorAll('button[data-k="u"]').forEach(b => b.addEventListener('click', e => { e.preventDefault(); switchMode(); }));
+  // iPhone-Safari kennt kein Vollbild für Webseiten: Anleitung „Zum Home-Bildschirm“ zeigen
+  const standalone = () => matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || navigator.standalone === true;
+  const ohneApi = () => !(root.requestFullscreen || root.webkitRequestFullscreen) || document.fullscreenEnabled === false;
+  const istApp = () => !!window.Capacitor?.isNativePlatform?.();
+  let hinweis = null;
+  function zeigeHinweis() {
+    if (!hinweis) {
+      hinweis = document.createElement('div');
+      hinweis.id = 'vollbild-hinweis';
+      hinweis.setAttribute('role', 'dialog');
+      hinweis.innerHTML = '<div class="vh-karte"><b>Echtes Vollbild auf dem iPhone</b>' +
+        '<p>Safari lässt Webseiten kein Vollbild schalten. So startet Traumsprung ganz ohne Leisten:</p>' +
+        '<ol><li>In Safari auf „Teilen“ tippen (Quadrat mit Pfeil, je nach iOS im Menü „…“)</li><li>„Zum Home-Bildschirm“ wählen</li><li>Traumsprung über das neue Symbol starten</li></ol>' +
+        '<p class="vh-klein">Dein Spielstand bleibt erhalten. Die App aus dem App Store läuft immer im Vollbild.</p>' +
+        '<button type="button" class="vh-ok">Verstanden</button></div>';
+      document.body.appendChild(hinweis);
+      hinweis.addEventListener('click', e => { if (e.target === hinweis || e.target.classList.contains('vh-ok')) { hinweis.hidden = true; } });
+    }
+    hinweis.hidden = false;
+    if (typeof state !== 'undefined' && state === 'play') state = 'pause';
+  }
+  const priorSwitch = switchMode;
+  switchMode = async function () {
+    if (!immersive && !isNative() && ohneApi() && !standalone() && !istApp()) { setImmersive(true); zeigeHinweis(); return; }
+    return priorSwitch();
+  };
+  // In der App: Statusleiste ausblenden (echtes Vollbild)
+  try { if (istApp()) window.Capacitor.Plugins?.StatusBar?.hide?.(); } catch (_) { }
+  window.TRAUMSPRUNG_VOLLBILD = { zeigeHinweis, standalone, ohneApi, umschalten: () => switchMode() };
   document.addEventListener('fullscreenchange', () => {
     if (isNative()) { lastHadNative = true; if (!immersive) setImmersive(true); }
     else if (lastHadNative) { lastHadNative = false; setImmersive(false); }
@@ -8024,7 +8066,7 @@ setLang();menuSignature='';updateInterface();
     return;
   }
   window.__traumsprungDreamGateInstalled=true;
-  const VERSION='1.0 (Build 96)';
+  const VERSION='1.0 (Build 97)';
   const KEY_TIME='traumsprung-playtime-v1';
   const KEY_NAME='traumsprung-menu-nickname-v1';
   const KEY_DREAM='traumsprung-menu-realm-v1';
@@ -8919,11 +8961,114 @@ setLang();menuSignature='';updateInterface();
   // 4.0-p8: die Chip-Lieder ersetzen die bisherigen Welt-Lieder (die alten bleiben als alt_… erhalten)
   for (const k of Object.keys(CHIP)) { for (const v of ['', '_traum', '_albtraum']) if (SONGS[k + v]) SONGS['alt_' + k + v] = SONGS[k + v];
     SONGS[k] = compileChip(CHIP[k], 'wach'); SONGS[k + '_traum'] = compileChip(CHIP[k], 'traum'); SONGS[k + '_albtraum'] = compileChip(CHIP[k], 'albtraum'); }
+
+  /* 4.0-p58: Jedes Level hat seine eigene Musik.
+   * Aus dem Weltlied entstehen pro Level eine eigene Form und zwei neue Melodieteile
+   * (C = Umkehrung von A, D = Umkehrung von B, auf Akkordtöne eingerastet; A' = verziert),
+   * dazu eigene Tonart, eigenes Tempo, eigener Bass-, Arpeggio- und Schlagzeugstil.
+   * Bosse bekommen eine eigene treibende Fassung ihres Weltlieds.
+   * Kompiliert wird erst bei Bedarf (spart Speicher auf alten Handys). */
+  const STUFEN_DUR = [0, 2, 4, 5, 7, 9, 11], STUFEN_MOLL = [0, 2, 3, 5, 7, 8, 10];
+  const VARIANTEN = [
+    { form: ['A', 'B', 'A', 'B'], tr: 0, bpm: 0, bass: 'okt', arp: 'auf', drums: 'normal', lead: 'p25', harm: false, pad: true },
+    { form: ['Az', 'C', 'A', 'B'], tr: 2, bpm: 6, bass: 'galopp', arp: 'wechsel', drums: 'normal', lead: 'p12', harm: true, pad: false },
+    { form: ['B', 'D', 'B', 'A'], tr: -3, bpm: -22, bass: 'lauf', arp: 'akkord', drums: 'halb', lead: 'triangle', harm: true, pad: true },
+    { form: ['C', 'A', 'D', 'B'], tr: 3, bpm: 10, bass: 'puls', arp: 'ab', drums: 'treib', lead: 'p25', harm: false, pad: false },
+    { form: ['A', 'C', 'B', 'D'], tr: -2, bpm: 4, bass: 'okt', arp: 'wechsel', drums: 'marsch', lead: 'square', harm: true, pad: true }
+  ];
+  const BOSS_VAR = { form: ['C', 'D', 'C', 'D'], tr: -1, bpm: 16, bass: 'puls', arp: 'ab', drums: 'boss', lead: 'sawtooth', harm: true, pad: true, boss: true };
+  function zerlege(bars) { return bars.map(([spec, line]) => ({ chords: spec.split('|'), notes: line.trim().split(/\s+/).map(n => (n === '-' || n === '.') ? n : midi(n)) })); }
+  function akkordBei(bar, i) { return bar.chords[Math.min(bar.chords.length - 1, Math.floor(i / (8 / bar.chords.length)))]; }
+  function stufe(song) {
+    const root = NOTE[song.key], sc = song.moll ? STUFEN_MOLL : STUFEN_DUR;
+    const zu = m => { const o = Math.floor((m - root) / 12), pc = ((m - root) % 12 + 12) % 12; let k = 0; for (let j = 0; j < 7; j++) if (sc[j] <= pc) k = j; return o * 7 + k; };
+    const von = d => { const o = Math.floor(d / 7), k = ((d % 7) + 7) % 7; return root + o * 12 + sc[k]; };
+    return { zu, von };
+  }
+  // Umkehrung um die mittlere Tonstufe; Schwerpunkte (1 und 3) rasten auf den nächsten Akkordton ein
+  function umkehren(song, bars) {
+    const { zu, von } = stufe(song), alle = [];
+    for (const b of bars) for (const n of b.notes) if (typeof n === 'number') alle.push(zu(n));
+    const achse = Math.round((Math.min(...alle) + Math.max(...alle)) / 2);
+    return bars.map(b => ({ chords: b.chords, notes: b.notes.map((n, i) => {
+      if (typeof n !== 'number') return n;
+      let m = von(2 * achse - zu(n));
+      if (i % 4 === 0) { const pcs = CH[akkordBei(b, i)].map(x => midi(x) % 12); let best = m, bd = 99;
+        for (let d = -3; d <= 3; d++) if (pcs.includes(((m + d) % 12 + 12) % 12) && Math.abs(d) < bd) { bd = Math.abs(d); best = m + d; } m = best; }
+      return m; }) }));
+  }
+  // Verzierung: ein gehaltener Ton wird zu Ton + oberer Nebenton
+  function verzieren(song, bars) {
+    const { zu, von } = stufe(song);
+    return bars.map(b => ({ chords: b.chords, notes: b.notes.map((n, i, a) => (n === '-' && typeof a[i - 1] === 'number' && i % 2 === 1 && a[i + 1] === '-') ? von(zu(a[i - 1]) + 1) : n) }));
+  }
+  function teile(song) {
+    const A = zerlege(song.A), B = zerlege(song.B);
+    return { A, B, C: umkehren(song, A), D: umkehren(song, B), Az: verzieren(song, A) };
+  }
+  function compileVariante(song, v, fassung) {
+    const nm = fassung === 'albtraum' || v.boss, map = nm ? dunkel(song) : m => m, T = teile(song), ev = [];
+    const tr = v.tr, bpm = Math.max(96, song.bpm + v.bpm); let step = 0;
+    v.form.forEach((teil, ti) => T[teil].forEach((bar, bi) => {
+      const notes = bar.notes, letzterTakt = bi === T[teil].length - 1;
+      let lastChord = null;
+      for (let i = 0; i < 8; i++) {
+        const n = notes[i], s = step + i, cname = akkordBei(bar, i), ch = CH[cname].map(x => map(midi(x)) + tr);
+        if (typeof n === 'number') { let len = 1; while (notes[i + len] === '-') len++;
+          const m = map(n) + tr, oben = (teil === 'B' || teil === 'D') && ti >= 2 ? 12 : 0;
+          ev.push({ s, kind: 'lead', f: hz(m + oben), len, w: v.lead });
+          if (v.harm && len >= 2) { let h = ch[0]; for (const c of ch) for (const o of [0, 12, 24]) if (c + o < m + oben && c + o > h) h = c + o; if (m + oben - h >= 3) ev.push({ s, kind: 'harm', f: hz(h), len }); } }
+        const r = ch[0] - 12;
+        if (v.bass === 'okt') ev.push({ s, kind: 'bass', f: hz(r + (i % 2 ? 12 : 0)), len: 1 });
+        else if (v.bass === 'galopp') ev.push({ s, kind: 'bass', f: hz(i % 2 ? ch[2] - 12 : r), len: 1 });
+        else if (v.bass === 'lauf') { if (i % 2 === 0) ev.push({ s, kind: 'bass', f: hz([r, ch[1] - 12, ch[2] - 12, ch[1] - 12][(i / 2) % 4]), len: 2 }); }
+        else ev.push({ s, kind: 'bass', f: hz(r), len: 1 });
+        if (v.arp === 'akkord') { if (i % 2 === 0) for (const c of ch) ev.push({ s, kind: 'arp', f: hz(c + 12), len: 1.5 }); }
+        else { const ord = v.arp === 'ab' ? [2, 1, 0, 1] : v.arp === 'wechsel' ? [0, 2, 1, 2] : [0, 1, 2, 1];
+          for (let k = 0; k < 4; k++) ev.push({ s: s + k / 4, kind: 'arp', f: hz(ch[ord[k]] + 12), len: .25 }); }
+        if (fassung === 'traum' && i % 2 === 0) ev.push({ s, kind: 'glitzer', f: hz(ch[(i / 2) % 3] + 24), len: .5 });
+        if ((v.pad || fassung === 'traum') && cname !== lastChord) { const rest = 8 - i; for (const c of ch) ev.push({ s, kind: 'pad', f: hz(c + (nm ? 0 : 12)), len: bar.chords.length > 1 ? 4 : rest }); lastChord = cname; }
+        // Schlagzeug
+        const d = nm && !v.boss ? 'treib' : v.drums, fill = letzterTakt && i >= 6;
+        if (d === 'halb') { if (i === 0) ev.push({ s, kind: 'kick' }); if (i === 4) ev.push({ s, kind: 'snare' }); if (i % 2 === 0) ev.push({ s: s + .5, kind: 'hat' }); }
+        else if (d === 'treib' || d === 'boss') { if (i % 2 === 0) ev.push({ s, kind: 'kick' }); if (i % 4 === 2) ev.push({ s, kind: 'snare' }); ev.push({ s, kind: 'hat' }); ev.push({ s: s + .5, kind: 'hat' });
+          if (d === 'boss' && i % 4 === 3) ev.push({ s: s + .5, kind: 'kick' }); }
+        else if (d === 'marsch') { if (i % 2 === 0) ev.push({ s, kind: 'kick' }); if (i % 4 === 2) ev.push({ s, kind: 'snare' }); if (i === 7) ev.push({ s: s + .5, kind: 'snare' }); ev.push({ s: s + .5, kind: 'hat' }); }
+        else { if (i % 4 === 0) ev.push({ s, kind: 'kick' }); if (i % 4 === 2) ev.push({ s, kind: 'snare' }); ev.push({ s: s + .5, kind: 'hat' }); }
+        if (fill && (bi + ti) % 2 === 1) { ev.push({ s, kind: 'tom', f: i === 6 ? 180 : 130 }); ev.push({ s: s + .5, kind: 'tom', f: i === 6 ? 155 : 110 }); }
+      }
+      step += 8;
+    }));
+    ev.sort((a, b) => a.s - b.s);
+    return { bpm, steps: step, ev, chip: v.boss ? 'albtraum' : fassung, dark: nm, bright: fassung === 'traum', calm: false, variante: true };
+  }
+  // Name 'erwachen@3' = Level-Fassung 3 von „Erwachen“, 'erwachen@boss' = Bossmusik
+  function sorge(name) {
+    if (SONGS[name]) return SONGS[name];
+    const m = /^([a-z]+)@(\d|boss)(?:_(traum|albtraum))?$/.exec(name || '');
+    if (!m || !CHIP[m[1]]) return null;
+    const v = m[2] === 'boss' ? BOSS_VAR : VARIANTEN[+m[2]];
+    return (SONGS[name] = compileVariante(CHIP[m[1]], v, m[3] || 'wach'));
+  }
   // ── Klangerzeugung (live und für die Hörprobe gleich) ───────────────────
+  const hallCache = new WeakMap();
+  function hallPuffer(ctx, sek) {
+    const c = hallCache.get(ctx) || {}; if (c[sek]) return c[sek];
+    const len = ctx.sampleRate * sek | 0, b = ctx.createBuffer(2, len, ctx.sampleRate);
+    for (let k = 0; k < 2; k++) { const d = b.getChannelData(k); let lp = 0;
+      for (let i = 0; i < len; i++) { lp = lp * .6 + (Math.random() * 2 - 1) * .4; d[i] = lp * Math.pow(1 - i / len, 3); } }
+    c[sek] = b; hallCache.set(ctx, c); return b;
+  }
   function makeBus(ctx, dest, dark, bright, calm, chip) {
     const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = dark ? 1500 : bright ? 5200 : calm ? 2400 : 3200; lp.Q.value = dark ? 2.5 : .4;
     const master = ctx.createGain(); master.gain.value = .55;
     lp.connect(master); master.connect(dest);
+    // 4.0-p58: Raumklang – weicher Hall (selbst erzeugte Impulsantwort) und Stereo-Breite
+    const hallIn = ctx.createGain(); hallIn.gain.value = dark ? .32 : calm ? .3 : .22;
+    try { const conv = ctx.createConvolver(); conv.buffer = hallPuffer(ctx, dark ? 2.2 : 1.5); hallIn.connect(conv); conv.connect(master); } catch (_) { }
+    lp.connect(hallIn);
+    const pan = v => { try { const p = ctx.createStereoPanner(); p.pan.value = v; p.connect(lp); return p; } catch (_) { return lp; } };
+    const links = pan(-.35), rechts = pan(.35);
     const pulse = (() => { const n = 24, re = new Float32Array(n), im = new Float32Array(n);
       for (let k = 1; k < n; k++) im[k] = 2 / (k * Math.PI) * Math.sin(k * Math.PI * .25);   // 25-%-Puls
       return ctx.createPeriodicWave(re, im); })();
@@ -8952,22 +9097,28 @@ setLang();menuSignature='';updateInterface();
     // Chip-Klang: Puls-Melodie mit Vibrato und Echo, Arpeggio, Puls-Bass; Albtraum: Sägezahn eine Oktave tiefer, verzerrt
     const pulse12 = (() => { const n = 32, re = new Float32Array(n), im = new Float32Array(n);
       for (let k = 1; k < n; k++) im[k] = 2 / (k * Math.PI) * Math.sin(k * Math.PI * .125); return ctx.createPeriodicWave(re, im); })();
-    function chipTone(t, f, dur, wave, vol, vib) {
+    function chipTone(t, f, dur, wave, vol, vib, ziel, att) {
       const o = ctx.createOscillator(), g = ctx.createGain();
       if (wave === 'p25') o.setPeriodicWave(pulse); else if (wave === 'p12') o.setPeriodicWave(pulse12); else o.type = wave;
       o.frequency.setValueAtTime(f, t);
       if (vib && dur > .18) { const l = ctx.createOscillator(), lg = ctx.createGain(); l.frequency.value = 6; lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(f * .012, t + .16); l.connect(lg); lg.connect(o.frequency); l.start(t); l.stop(t + dur + .1); }
-      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .004); g.gain.setTargetAtTime(vol * .75, t + .01, .08); g.gain.setTargetAtTime(0, t + dur, .015);
-      o.connect(g); g.connect(lp); o.start(t); o.stop(t + dur + .08);
+      const a = att || .004;
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + a); g.gain.setTargetAtTime(vol * .75, t + a + .006, att ? dur * .5 : .08); g.gain.setTargetAtTime(0, t + dur, att ? .12 : .015);
+      o.connect(g); g.connect(ziel || lp); o.start(t); o.stop(t + dur + (att ? .5 : .08));
     }
     function playChip(e, t, eighth, fassung) {
       const d = e.len * eighth, nm = fassung === 'albtraum';
       if (e.kind === 'lead') {
-        if (nm) { chipTone(t, e.f / 2, d * .95, 'sawtooth', .075, true); chipTone(t, e.f, d * .9, 'p25', .05, true); }
-        else { chipTone(t, e.f, d * .92, 'p25', .1, true); chipTone(t + eighth * .75, e.f, Math.min(d, eighth) * .8, 'p25', .03, false); }
-      } else if (e.kind === 'bass') chipTone(t, e.f, eighth * .7, nm ? 'sawtooth' : 'square', nm ? .08 : .07, false);
-      else if (e.kind === 'arp') chipTone(t, e.f, d * .9, 'p12', nm ? .022 : .028, false);
-      else if (e.kind === 'glitzer') chipTone(t, e.f, d * .8, 'triangle', .03, false);
+        const w = e.w || 'p25', lv = w === 'triangle' ? .15 : w === 'square' ? .075 : w === 'sawtooth' ? .06 : .1;
+        if (nm) { chipTone(t, e.f / 2, d * .95, 'sawtooth', .07, true); chipTone(t, e.f, d * .9, w === 'triangle' ? 'p25' : w, .05, true); }
+        else { chipTone(t, e.f, d * .92, w, lv, true); chipTone(t + eighth * .75, e.f, Math.min(d, eighth) * .8, w, lv * .3, false, rechts); }
+      } else if (e.kind === 'harm') chipTone(t, e.f, d * .9, nm ? 'sawtooth' : 'triangle', nm ? .03 : .05, true, links);
+      else if (e.kind === 'pad') chipTone(t, e.f, d * .98, nm ? 'sawtooth' : 'triangle', nm ? .012 : .02, false, d > eighth * 3 ? (e.f > 300 ? rechts : links) : lp, Math.min(.25, d * .3));
+      else if (e.kind === 'bass') chipTone(t, e.f, Math.min(d, eighth * 1.8) * .7, nm ? 'sawtooth' : 'square', nm ? .08 : .07, false);
+      else if (e.kind === 'arp') chipTone(t, e.f, d * .9, 'p12', nm ? .022 : e.len > 1 ? .02 : .028, false, (e.s * 4 | 0) % 2 ? rechts : links);
+      else if (e.kind === 'glitzer') chipTone(t, e.f, d * .8, 'triangle', .03, false, rechts);
+      else if (e.kind === 'tom') { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(e.f, t); o.frequency.exponentialRampToValueAtTime(e.f * .55, t + .15);
+        g.gain.setValueAtTime(.2, t); g.gain.exponentialRampToValueAtTime(.001, t + .18); o.connect(g); g.connect(master); o.start(t); o.stop(t + .2); }
       else drum(t, e.kind, nm);
     }
     function play(e, t, eighth) {
@@ -9023,13 +9174,24 @@ setLang();menuSignature='';updateInterface();
   }
   function stopLive() { if (live && ac) { live.bus.master.gain.setTargetAtTime(0, ac.currentTime, .04); } live = null; }
 
+  // 4.0-p58: Die Bosse der Welten 1–10 laufen über eigene Module; läuft dort ein Kampf, spielt die Bossmusik
+  const BOSS_MODULE = ['DIEB', 'WAECHTER', 'GLOCKE', 'GLUTSCHLUND', 'HIMMELSKOENIG', 'TAKTGEBER', 'SPIEGELARCHITEKT', 'SCHATTENFUERST', 'ALBTRAUMKOENIG'];
+  function bossKampf() {
+    if (level % 5 !== 0 || state !== 'play' && state !== 'dead' && state !== 'morph') return false;
+    for (const n of BOSS_MODULE) { let z; try { z = window['TRAUMSPRUNG_' + n]?.state?.(); } catch (_) { z = null; }
+      if (z && z.st && !['warte', 'besiegt', 'fort'].includes(z.st)) return true; }
+    return false;
+  }
   if (typeof musStep === 'function') {
     const prior = musStep;
     musStep = function () {
-      const base = !window.TRAUMSPRUNG_SONGS_OFF && level > 0 && window.TRAUMSPRUNG_SCENE?.song;
-      const name = !base ? base : dreamPhase === 2 && SONGS[base + '_albtraum'] ? base + '_albtraum' : dreamPhase === 1 && SONGS[base + '_traum'] ? base + '_traum' : base;   // Albtraumwelt: dunkle Fassung
-      const bossOn = window.TRAUMSPRUNG_BOSSES?.active?.();
-      if (name && SONGS[name] && !bossOn) return liveStep(name);
+      const welt = !window.TRAUMSPRUNG_SONGS_OFF && level > 0 && window.TRAUMSPRUNG_SCENE?.song;
+      const bossOn = window.TRAUMSPRUNG_BOSSES?.active?.() || bossKampf();
+      // 4.0-p58: eigene Fassung je Level (Level 1–5 einer Welt = Fassung 0–4), eigene Bossmusik
+      const base = !welt ? welt : CHIP[welt] ? welt + '@' + (bossOn ? 'boss' : (level - 1) % 5) : welt;
+      if (base && bossOn && sorge(base)) return liveStep(base);
+      const name = !base ? base : dreamPhase === 2 && sorge(base + '_albtraum') ? base + '_albtraum' : dreamPhase === 1 && sorge(base + '_traum') ? base + '_traum' : base;   // Albtraumwelt: dunkle Fassung
+      if (name && sorge(name) && !bossOn) return liveStep(name);
       if (live) stopLive();
       return prior.apply(this, arguments);
     };
@@ -9043,7 +9205,7 @@ setLang();menuSignature='';updateInterface();
       return r;
     };
   }
-  window.TRAUMSPRUNG_SONGS = { SONGS, render, names: Object.keys(SONGS), playing: () => live ? live.name : '' };
+  window.TRAUMSPRUNG_SONGS = { SONGS, render: (ctx, name, sec) => { sorge(name); return render(ctx, name, sec); }, sorge, names: Object.keys(SONGS), playing: () => live ? live.name : '' };
 })();
 
 </script><script>/* src/systems/puh-218.js */
@@ -20088,6 +20250,25 @@ window.TRAUMSPRUNG_ZIEL = function (fx, fy) {
 (function () {
   const AUS = () => !!window.TRAUMSPRUNG_GLANZ_OFF;
   const W1 = () => !AUS() && level >= 1 && level <= 5 && !!window.TRAUMSPRUNG_LEVEL_HANDMADE;
+  /* 4.0-p58: Der Glanz gilt jetzt in allen zehn Welten, jede mit eigener Lichtstimmung.
+   * grade = Luftperspektive (oben, Mitte, unten), strahl = Farbe der Lichtstrahlen (null = keine),
+   * welle = Lichtwellen wie unter Wasser, nebel = Farbe der Nebelbank, staub = Farbe der Teilchen,
+   * zug = Bewegung der Teilchen (0 schweben, -1 steigen wie Glut, 1 fallen wie Schnee),
+   * vorne = Farbe der Vordergrund-Silhouetten, form = Art der Silhouetten (0 Gras, 1 Hügel, 2 Blätter). */
+  const STIL = {
+    1: { grade: ['22,10,62,.62', '40,18,88,.46', '28,16,60,.18'], strahl: '255,236,190', nebel: '210,190,255', staub: '255,240,190', zug: 0, vorne: '16,8,30,.88', form: [0, 1, 2] },
+    2: { grade: ['8,14,40,.55', '14,30,52,.4', '10,24,40,.2'], strahl: '170,220,255', nebel: '150,190,230', staub: '170,255,200', zug: 0, vorne: '6,10,22,.9', form: [0, 2, 2] },
+    3: { grade: ['30,40,90,.4', '60,80,140,.22', '120,150,200,.12'], strahl: '230,245,255', nebel: '180,200,250', staub: '255,255,255', zug: 1, vorne: '20,28,60,.85', form: [1, 1, 0] },
+    4: { grade: ['4,20,48,.5', '6,40,70,.32', '4,30,50,.2'], strahl: null, welle: '150,240,255', nebel: '120,200,230', staub: '200,250,255', zug: -1, vorne: '4,14,30,.88', form: [2, 1, 2] },
+    5: { grade: ['40,6,10,.5', '70,16,8,.32', '90,30,0,.2'], strahl: '255,150,80', nebel: '255,120,60', staub: '255,170,70', zug: -1, vorne: '20,4,4,.92', form: [1, 1, 1] },
+    6: { grade: ['60,90,170,.28', '120,140,210,.16', '255,220,240,.1'], strahl: '255,250,225', nebel: '255,255,255', staub: '255,250,230', zug: 0, vorne: '70,80,140,.55', form: [1, 1, 1] },
+    7: { grade: ['26,16,8,.5', '50,32,12,.34', '40,24,8,.2'], strahl: '255,210,140', nebel: '200,170,120', staub: '255,200,110', zug: 1, vorne: '18,10,4,.92', form: [1, 2, 1] },
+    8: { grade: ['18,14,40,.52', '36,30,64,.36', '30,24,50,.2'], strahl: '220,220,255', nebel: '190,190,230', staub: '230,225,200', zug: 0, vorne: '12,10,24,.9', form: [0, 1, 1] },
+    9: { grade: ['34,8,60,.52', '60,20,90,.36', '40,10,70,.2'], strahl: '240,180,255', nebel: '210,150,255', staub: '255,190,255', zug: 0, vorne: '18,4,30,.9', form: [2, 1, 2] },
+    10: { grade: ['40,20,10,.42', '80,50,20,.28', '60,40,20,.16'], strahl: '255,225,150', nebel: '255,220,170', staub: '255,230,150', zug: -1, vorne: '24,12,6,.88', form: [0, 2, 1] }
+  };
+  const AN = () => !AUS() && level >= 1 && level <= 50 && !!window.TRAUMSPRUNG_LEVEL_HANDMADE;
+  const stil = () => STIL[Math.min(10, Math.ceil(level / 5))] || STIL[1];
   const spar = () => (window.TRAUMSPRUNG_LEISTUNG?.stufe?.() || 0) >= 1 || !!window.TRAUMSPRUNG_SICHER_MODUS;
   const alb = () => dreamPhase === 2;
   const rnd = (a, b) => { const v = Math.sin(a * 57.3 + b * 197.9) * 43758.5453; return v - Math.floor(v); };
@@ -20125,9 +20306,8 @@ window.TRAUMSPRUNG_ZIEL = function (fx, fy) {
   // Vorgezeichnete Bilder: Nebelbank und Vignette werden einmal gemalt und danach nur kopiert
   const nebelCache = {}, vigCache = {};
   function nebelBank(n) {
-    const key = n ? 'a' : 'w'; if (nebelCache[key]) return nebelCache[key];
+    const farbe = n ? '90,10,40' : stil().nebel, key = farbe; if (nebelCache[key]) return nebelCache[key];
     const k = document.createElement('canvas'); k.width = 150; k.height = 34; const c = k.getContext('2d');
-    const farbe = n ? '90,10,40' : '210,190,255';
     c.translate(75, 17); c.scale(1, 34 / 150);
     const g = c.createRadialGradient(0, 0, 4, 0, 0, 120); g.addColorStop(0, `rgba(${farbe},.16)`); g.addColorStop(1, `rgba(${farbe},0)`);
     c.fillStyle = g; c.beginPath(); c.arc(0, 0, 150, 0, 7); c.fill();
@@ -20151,21 +20331,31 @@ window.TRAUMSPRUNG_ZIEL = function (fx, fy) {
     const prior = isles.drawBackground;
     isles.drawBackground = function (ctx) {
       const r = prior.apply(this, arguments);
-      if (!W1()) return r;
-      const c = ctx || cx, VWz = VW / sceneZoom, BH = Math.max(VH, H * T);
+      if (!AN()) return r;
+      const c = ctx || cx, VWz = VW / sceneZoom, BH = Math.max(VH, H * T), S = stil();
       c.save();
       // Luftperspektive: Himmel und Ferne tiefer und satter, nach unten auslaufend
       let g = c.createLinearGradient(0, 0, 0, BH);
       if (alb()) { g.addColorStop(0, 'rgba(20,0,16,.55)'); g.addColorStop(.55, 'rgba(50,0,24,.28)'); g.addColorStop(1, 'rgba(40,0,20,.12)'); }
-      else { g.addColorStop(0, 'rgba(22,10,62,.62)'); g.addColorStop(.45, 'rgba(40,18,88,.46)'); g.addColorStop(.8, 'rgba(36,20,78,.3)'); g.addColorStop(1, 'rgba(28,16,60,.18)'); }
+      else { g.addColorStop(0, `rgba(${S.grade[0]})`); g.addColorStop(.5, `rgba(${S.grade[1]})`); g.addColorStop(1, `rgba(${S.grade[2]})`); }
       c.fillStyle = g; c.fillRect(0, 0, VWz + 40, BH);
-      // Lichtstrahlen durch die Bäume (nur Traum/wach)
-      if (!spar() && !alb()) {
+      // Unter Wasser: wandernde Lichtwellen von oben
+      if (!spar() && !alb() && S.welle) {
+        c.globalCompositeOperation = 'lighter';
+        for (let i = 0; i < 9; i++) {
+          const bx = ((i * 110 - cam * .2 + Math.sin(t / 70 + i) * 30) % (VWz + 220) + VWz + 220) % (VWz + 220) - 110, a = .05 + .04 * Math.sin(t / 45 + i * 1.9);
+          g = c.createLinearGradient(0, 0, 0, BH * .7); g.addColorStop(0, `rgba(${S.welle},${a * 1.8})`); g.addColorStop(1, `rgba(${S.welle},0)`);
+          c.fillStyle = g; c.beginPath(); c.moveTo(bx, 0); c.quadraticCurveTo(bx + 30 + Math.sin(t / 30 + i) * 14, BH * .35, bx + 10, BH * .7); c.lineTo(bx + 34, BH * .7); c.quadraticCurveTo(bx + 54 + Math.sin(t / 34 + i) * 14, BH * .35, bx + 40, 0); c.closePath(); c.fill();
+        }
+        c.globalCompositeOperation = 'source-over';
+      }
+      // Lichtstrahlen (nur Traum/wach)
+      if (!spar() && !alb() && S.strahl) {
         c.globalCompositeOperation = 'lighter';
         for (let i = 0; i < 5; i++) {
           const bx = ((i * 190 + 60 - cam * .15) % (VWz + 260) + VWz + 260) % (VWz + 260) - 120, sw = Math.sin(t / 140 + i * 1.7) * 18, br = 26 + (i % 3) * 18;
           const a = .06 + .035 * Math.sin(t / 90 + i * 2.1);
-          g = c.createLinearGradient(bx, 0, bx + 120, BH * .8); g.addColorStop(0, 'rgba(255,236,190,0)'); g.addColorStop(.14, `rgba(255,236,190,${a * 1.6})`); g.addColorStop(1, 'rgba(255,236,190,0)');   /* 4.0-p54: oben weich auslaufen (im Hochformat sah man sonst harte Kanten am Himmelsrand) */
+          g = c.createLinearGradient(bx, 0, bx + 120, BH * .8); g.addColorStop(0, `rgba(${S.strahl},0)`); g.addColorStop(.14, `rgba(${S.strahl},${a * 1.6})`); g.addColorStop(1, `rgba(${S.strahl},0)`);   /* 4.0-p54: oben weich auslaufen (im Hochformat sah man sonst harte Kanten am Himmelsrand) */
           c.fillStyle = g; c.beginPath(); c.moveTo(bx + sw, -10); c.lineTo(bx + br + sw, -10); c.lineTo(bx + br + 150, BH * .85); c.lineTo(bx + 110, BH * .85); c.closePath(); c.fill();
         }
         c.globalCompositeOperation = 'source-over';
@@ -20193,7 +20383,8 @@ window.TRAUMSPRUNG_ZIEL = function (fx, fy) {
     const priorDDO = drawDreamObjects;
     drawDreamObjects = function () {
       const r = priorDDO.apply(this, arguments);
-      if (!W1() || !P || !(state === 'play' || state === 'morph' || state === 'dead')) return r;
+      if (!AN() || !P || !(state === 'play' || state === 'morph' || state === 'dead')) return r;
+      const S = stil();
       cx.save(); cx.globalCompositeOperation = 'lighter';
       // warmes Licht um den Drachen
       const hx = P.x + 11 - cam, hy = P.y + 12, g = cx.createRadialGradient(hx, hy, 2, hx, hy, 46);
@@ -20204,8 +20395,9 @@ window.TRAUMSPRUNG_ZIEL = function (fx, fy) {
         const VWz = VW / sceneZoom;
         for (let i = 0; i < 26; i++) {
           const tief = .4 + rnd(i, 1) * .5, px = ((rnd(i, 2) * 1400 - cam * tief + t * (.12 + rnd(i, 3) * .2)) % (VWz + 60) + VWz + 60) % (VWz + 60) - 30;
-          const py = 60 + rnd(i, 4) * 330 + Math.sin(t / (40 + i) + i) * 14, a = .25 + .45 * Math.abs(Math.sin(t / (30 + i * 2) + i));
-          cx.fillStyle = alb() ? `rgba(255,90,110,${a * .7})` : `rgba(255,240,190,${a})`;
+          const fall = S.zug ? (((rnd(i, 4) * 420 + t * S.zug * (.25 + rnd(i, 5) * .35)) % 420) + 420) % 420 : rnd(i, 4) * 330;
+          const py = (S.zug ? fall : 60 + fall) + Math.sin(t / (40 + i) + i) * 14, a = .25 + .45 * Math.abs(Math.sin(t / (30 + i * 2) + i));
+          cx.fillStyle = alb() ? `rgba(255,90,110,${a * .7})` : `rgba(${S.staub},${a})`;
           cx.beginPath(); cx.arc(px, py, .9 + tief * 1.3, 0, 7); cx.fill();
         }
       }
@@ -20219,16 +20411,17 @@ window.TRAUMSPRUNG_ZIEL = function (fx, fy) {
     const priorDraw = draw;
     draw = function () {
       const r = priorDraw.apply(this, arguments);
-      if (!W1() || !(state === 'play' || state === 'morph' || state === 'dead')) return r;
+      if (!AN() || !(state === 'play' || state === 'morph' || state === 'dead')) return r;
+      const S = stil();
       const Wd = cv.width, Hd = cv.height, s = RENDER_SCALE;
       cx.save(); cx.setTransform(1, 0, 0, 1, 0, 0);
       cx.drawImage(vignette(Wd, Hd, alb()), 0, 0, Wd, Hd);
       if (!spar()) {
         // Gräser und Blätter ganz vorne: ziehen schneller als die Welt vorbei
         const z = RENDER_SCALE * sceneZoom, fx = cam * 1.35 * z, span = 260 * z, unten = Hd;
-        cx.fillStyle = alb() ? 'rgba(18,2,10,.92)' : 'rgba(16,8,30,.88)';
+        cx.fillStyle = alb() ? 'rgba(18,2,10,.92)' : `rgba(${S.vorne})`;
         for (let i = -1; i < Wd / span + 2; i++) {
-          const k = Math.floor((fx / span)) + i, bx = k * span - fx, art = Math.floor(rnd(k, 7) * 3), h = (18 + rnd(k, 8) * 22) * s;
+          const k = Math.floor((fx / span)) + i, bx = k * span - fx, art = S.form[Math.floor(rnd(k, 7) * 3)], h = (18 + rnd(k, 8) * 22) * s;
           if (rnd(k, 9) < .35) continue;
           cx.beginPath();
           if (art === 0) { for (let j = 0; j < 7; j++) { const gx = bx + j * 6 * s, gh = h * (.6 + rnd(k * 9 + j, 1) * .6), wind = Math.sin(t / 50 + j) * 3 * s; cx.moveTo(gx - 2.4 * s, unten); cx.quadraticCurveTo(gx + wind * .5, unten - gh * .6, gx + wind, unten - gh); cx.quadraticCurveTo(gx + 1 * s, unten - gh * .5, gx + 2.4 * s, unten); } }
@@ -20241,7 +20434,7 @@ window.TRAUMSPRUNG_ZIEL = function (fx, fy) {
       return r;
     };
   }
-  window.TRAUMSPRUNG_GLANZ = { welt1: W1 };
+  window.TRAUMSPRUNG_GLANZ = { welt1: W1, an: AN, stil };
 })();
 
 </script><script>/* src/systems/rausch-40.js */
@@ -22084,6 +22277,13 @@ window.TRAUMSPRUNG_EN = {
   'Zehn Traumwelten, 50 Level und zehn Bosse. Wähle ein Level, das du schon erreicht hast.': 'Ten dream worlds, 50 levels and ten bosses. Choose a level you have already reached.',
   // Spiel, Steuerung
   'LAUFEN': 'RUN', 'SPRUNG': 'JUMP', 'Sprung': 'Jump', 'Springen': 'Jump', 'FEUER': 'FIRE', 'WECHSEL': 'SWITCH', 'Wechsel': 'Switch', 'Leertaste': 'Space',
+  'Echtes Vollbild auf dem iPhone': 'Real fullscreen on iPhone',
+  'Safari lässt Webseiten kein Vollbild schalten. So startet Traumsprung ganz ohne Leisten:': 'Safari does not let web pages go fullscreen. This way Traumsprung starts without any bars:',
+  'In Safari auf „Teilen“ tippen (Quadrat mit Pfeil, je nach iOS im Menü „…“)': 'In Safari tap “Share” (square with an arrow, on some iOS versions inside the “…” menu)',
+  '„Zum Home-Bildschirm“ wählen': 'Choose “Add to Home Screen”',
+  'Traumsprung über das neue Symbol starten': 'Start Traumsprung from the new icon',
+  'Dein Spielstand bleibt erhalten. Die App aus dem App Store läuft immer im Vollbild.': 'Your progress is kept. The app from the App Store always runs fullscreen.',
+  'Verstanden': 'Got it',
   'Links': 'Left', 'Rechts': 'Right', 'Spielsteuerung': 'Game controls', 'Spiel pausieren': 'Pause game', 'Pause und Menü': 'Pause and menu', 'Vollbild': 'Fullscreen', 'Vollbild einschalten': 'Turn on fullscreen',
   'Traum wechseln': 'Switch dream', 'Welt wechseln': 'Switch world', 'Feuerball': 'Fireball', 'Magie': 'Magic', 'Magie wirken': 'Cast magic', 'Feuermagie schießen': 'Shoot fire magic',
   'Rechts tippen: Springen, halten: höher': 'Tap right: jump, hold: higher',
