@@ -8066,7 +8066,7 @@ setLang();menuSignature='';updateInterface();
     return;
   }
   window.__traumsprungDreamGateInstalled=true;
-  const VERSION='1.0 (Build 100)';
+  const VERSION='1.0 (Build 101)';
   const KEY_TIME='traumsprung-playtime-v1';
   const KEY_NAME='traumsprung-menu-nickname-v1';
   const KEY_DREAM='traumsprung-menu-realm-v1';
@@ -18649,7 +18649,7 @@ setLang();menuSignature='';updateInterface();
     // Treffer/Unverwundbar: ruhiges Blinken (kein greller Wechsel)
     const blink = P.inv > 0 && Math.floor(t / 5) % 2 ? .45 : 1; cx.globalAlpha = blink;
     cx.lineJoin = 'round'; cx.lineCap = 'round';
-    cx.rotate(lehne);
+    cx.rotate(stilEcht() ? 0 : lehne);   // die neue Figur neigt nur den Oberkörper (Schlüsselposen)
     const yk = federn;
 
     // Licht des Funkens (Albtraum: er ist das Licht)
@@ -18875,78 +18875,106 @@ setLang();menuSignature='';updateInterface();
         if (i === 0) cx.moveTo(p[i] + nx * r[0] * .5, p[i + 1] + ny * r[0] * .5); cx.lineTo(p[i + 2] + nx * r[i / 2 + 1] * .5, p[i + 3] + ny * r[i / 2 + 1] * .5); }
       cx.stroke(); }
   }
+  /* ── 4.0-p62: Animation aus Schlüsselposen (Trickfilm-Prinzip, Vorbild: filmische Animation wie in „Inside“) ──
+   * Statt berechneter Fußziele gibt es gestaltete Posen mit Gelenkwinkeln (Grad):
+   *   lean = Oberkörper-Neigung · tF/kF/fF = nahes Bein: Oberschenkel (vorwärts +), Knie (Beugung +), Fuß (Spitze hoch +)
+   *   tB/kB/fB = fernes Bein · uF/eF = naher Arm: Oberarm (vorwärts +), Ellbogen (Beugung nach vorn +) · uB/eB = ferner Arm
+   *   head = Kopfneigung (nach unten +) · hy = Hüfthöhe in der Luft
+   * Laufen und Gehen: je 4 Posen pro Schritt (Aufsetzen, Einfedern, Durchschwingen, Abdrücken), der zweite Schritt gespiegelt.
+   * Der Zyklus läuft über die gelaufene Strecke (Schrittlänge aus den Posen = kein Rutschen), der Standfuß steht auf dem Boden.
+   * Zwischen allen Posen wird weich übergeblendet. */
+  const GRAD = Math.PI / 180, MASS = 1.06 * 1.34;
+  const PO = (lean, tF, kF, fF, tB, kB, fB, uF, eF, uB, eB, head = 0, hy = 0) => ({ lean, tF, kF, fF, tB, kB, fB, uF, eF, uB, eB, head, hy });
+  const LAUF = [PO(14, 32, 12, 10, -28, 75, -20, -35, 70, 40, 95, -4), PO(16, 14, 38, 0, -12, 105, -25, -20, 80, 25, 100, -3),
+    PO(15, -2, 22, 0, 25, 115, -15, 0, 85, 5, 95, -3), PO(13, -30, 18, -35, 55, 80, 5, 30, 95, -30, 70, -4)];
+  const GEHEN = [PO(4, 22, 4, 12, -18, 14, -12, -16, 14, 16, 18, -1), PO(5, 12, 16, 0, -10, 38, -18, -9, 14, 9, 18, -1),
+    PO(5, 0, 10, 0, 12, 52, -10, 0, 14, 0, 16, -1), PO(4, -14, 5, -12, 24, 30, 6, 12, 16, -12, 14, -1)];
+  const STEHEN = PO(2, 5, 4, 0, -5, 6, 0, 4, 12, -4, 14, 0);
+  const ABSPRUNG = PO(8, 10, 30, -25, -25, 40, -30, 70, 25, 55, 30, -4);
+  const STEIGEN = PO(5, 58, 90, 5, -18, 50, -25, 45, 55, -30, 45, -4);
+  const SCHEITEL = PO(3, 48, 100, 0, 12, 95, -5, 35, 55, 15, 55, -2, -1);
+  const FALLEN = PO(-2, 22, 25, 8, -4, 35, -5, 50, 30, -25, 35, 2);
+  const HOCKE = PO(18, 55, 100, 0, 28, 110, -8, 38, 45, 12, 40, 6);
+  const BREMSEN = PO(-12, 42, 6, 22, -12, 45, -10, 55, 30, -40, 30, -6);
+  const SCHIEBEN = PO(26, 12, 32, 0, -42, 14, -22, 82, 30, 76, 38, -4);
+  const spiegelP = q => ({ ...q, tF: q.tB, kF: q.kB, fF: q.fB, tB: q.tF, kB: q.kF, fB: q.fF, uF: q.uB, eF: q.eB, uB: q.uF, eB: q.eF });
+  const mischP = (a, b, k) => { const r = {}; for (const key in a) r[key] = a[key] + (b[key] - a[key]) * k; return r; };
+  const weich = k => k * k * (3 - 2 * k);
+  function zyklusPose(keys, ph) {
+    const holen = j => { j = ((j % 8) + 8) % 8; return j < 4 ? keys[j] : spiegelP(keys[j - 4]); };
+    const i = Math.floor(ph); return mischP(holen(i), holen(i + 1), weich(ph - i));
+  }
+  const OS2 = 6.5, US2 = 6.4, OA2 = 4.8, UA2 = 4.5;
+  const fussX = (tt, kk) => OS2 * Math.sin(tt * GRAD) + US2 * Math.sin((tt - kk) * GRAD);
+  const schrittLaenge = q0 => Math.max(4, fussX(q0[0].tF, q0[0].kF) - fussX(q0[3].tF, q0[3].kF));
+  const AN = { t: -1, pose: { ...STEHEN }, ph: 0, zyklus: false, lw: 0 };
+  window.TRAUMSPRUNG_ANIM = () => ({ ph: +AN.ph.toFixed(2), lw: +AN.lw.toFixed(2), pose: Object.fromEntries(Object.entries(AN.pose).map(([k, v]) => [k, Math.round(v)])) });
   function zeichneEcht(o) {
-    const { F, K, air, lauf, steigt, faellt, pose, duck, KB, ruhig, feuer, funkeKern, hell, nm, licht, stern } = o;
-    const tempo = Math.min(1, Math.abs(P.vx) / 1.7);   // auf das ruhigere Lauftempo bezogen
-    const neu = GL.t !== t; GL.t = t;
-    if (neu) GL.lw = Math.max(0, Math.min(1, GL.lw + (lauf && pose !== 'bremsen' && pose !== 'schieben' ? .12 : -.18)));   // Laufgewicht: Schritt baut sich beim Anlaufen auf
+    const { F, K, air, lauf, steigt, faellt, abspr, pose, duck, KB, ruhig, feuer, funkeKern, hell, nm, licht, stern } = o;
     const wellen = ruhig ? 0 : 1, NACHT = '#1c2036';
-    // Lesbarkeit am Handy: Figur etwas größer zeichnen (Fußpunkt bleibt) und leichtes Gegenlicht dahinter
-    cx.scale(1.34, 1.34);   // 4.0-p61: etwa einen Kopf größer (Wunsch); Trefferfläche bleibt 22×28
+    const neu = AN.t !== t; AN.t = t;
+    const tempo = Math.min(1, Math.abs(P.vx) / 1.7);
+    // Lesbarkeit am Handy: Figur größer zeichnen (Fußpunkt bleibt) und leichtes Gegenlicht dahinter
+    cx.scale(1.34, 1.34);
     { const g0 = cx.createRadialGradient(.5, -14, 2, .5, -14, 13); g0.addColorStop(0, nm ? 'rgba(255,190,170,.11)' : 'rgba(200,220,255,.12)'); g0.addColorStop(1, 'rgba(200,220,255,0)');
       cx.fillStyle = g0; cx.beginPath(); cx.arc(.5, -14, 13, 0, 7); cx.fill(); }
-    // Schrittlänge und Zyklus (ruhiger Gang wie im Film)
-    const A2 = 2.4 + tempo * 3.8, HUB2 = 1.6 + tempo * 3.2;   // Knie heben sich im Lauf deutlich (wie bei Inside)
-    if (lauf) zyklusE += Math.abs(P.x - letzteXE) / (2 * A2) * Math.PI; else if (!air) zyklusE = 0;
-    letzteXE = P.x;
-    const th = zyklusE % (Math.PI * 2);
-    const bob = lauf && pose !== 'bremsen' ? -Math.abs(Math.sin(th)) * .7 + .35 : air ? 0 : Math.sin(t / 32) * (ruhig ? .1 : .3);
-    const ybZ = bob + duck * 2.4 + (pose === 'schieben' ? .8 : 0) + (pose === 'bremsen' ? 1 : 0);
-    if (neu) GL.yb += (ybZ - GL.yb) * (lauf ? .5 : .3);
-    const yb = GL.yb;
-    // Skelett
-    const HX = 0, HY = -12.6 + yb, SX = .5, SY = -20.4 + yb, KX = 1.15, KY = -24.5 + yb;
-    const OS = 6.5, US = 6.4, OA = 4.8, UA = 4.5;
-    const fuss = ph0 => { const q = (th + ph0) % (Math.PI * 2); return [A2 * Math.cos(q), q < Math.PI ? 0 : -HUB2 * Math.sin(q - Math.PI)]; };
-    let sV = [2, 0], sH = [-2.2, 0];
-    // Sprung wie im Film: Knie hoch beim Steigen, eingezogen am Scheitel, Beine strecken sich beim Fallen zum Boden
-    if (steigt) { sV = [3.8, -6.2]; sH = [-3.6, -.8]; }
-    else if (faellt) { sV = [2.6, -.8]; sH = [-1.8, -1.8]; }
-    else if (air) { sV = [3.2, -4.4]; sH = [-2.4, -2.8]; }
-    if (!air && duck > .05) { sV = [2 + duck * 2.2, 0]; sH = [-2.2 - duck * 1.4, 0]; }
-    if (pose === 'sturz') { const k = Math.sin(t / 5); sV = [3.4 + k * 1.2, -2.4 - k]; sH = [-3.4 - k * 1.2, -1.4 + k]; }
-    else if (pose === 'schieben') { sV = [2.6, 0]; sH = [-7, 0]; }
-    else if (pose === 'bremsen') { sV = [5.8, 0]; sH = [-1.4, 0]; }
-    else if (pose === 'kante') { sV = [3.2, -1 - Math.max(0, Math.sin(t / 7)) * 2]; sH = [-2, 0]; }
-    else if (KB.steh > 90) { const v = Math.sin(KB.steh / 90) * .8; sV = [2 + v, 0]; sH = [-2.2 + v, 0]; }
-    const laufBeine = lauf && pose !== 'bremsen' && pose !== 'schieben';
-    // Arme: ruhiger Schwung, Ellbogen leicht gebeugt
-    // Arme pumpen im Lauf mit stark gebeugtem Ellbogen; beim Sprung schwingt der vordere Arm nach vorn-oben
-    const schwung = (.75 + tempo * .55) * GL.lw;
-    let aH = lauf ? .1 + Math.cos(th) * schwung : steigt ? -1 : faellt ? -.9 : air ? -.7 : .06;
-    let aV = lauf ? .1 - Math.cos(th) * schwung : steigt ? 1.6 : faellt ? 1.2 : air ? 1.3 : .1;
-    let ellbogen = lauf ? .3 + (.9 + tempo * .4) * GL.lw : air ? .6 : .2;
-    if (pose === 'schieben') { aH = 1.5; aV = 1.55; ellbogen = .5; }
-    else if (pose === 'bremsen') { aH = -1; aV = 1.1; }
-    else if (pose === 'kante') { aH = -1.6 + Math.sin(t / 5) * .7; aV = 1.8 + Math.sin(t / 5 + 2) * .7; ellbogen = .3; }
-    else if (pose === 'sturz') { aH = -2.1 + Math.sin(t / 4) * .45; aV = 2.3 + Math.sin(t / 4 + 1.5) * .45; ellbogen = .4; }
-    else if (pose === 'abstuetzen') { aH = .5; aV = .75; ellbogen = .2; }
-    else if (!air && duck > .25) { aH = .5 * duck; aV = 1 * duck; }
-    if (wurf > 0) { aV = 1.75; ellbogen = .05; }
-    // Weiche Übergänge zwischen allen Posen (nichts springt): Füße, Arme und Ellbogen folgen gedämpft ihrem Ziel
-    // Laufzyklus ungedämpft, aber mit wachsender Schrittlänge (GL.lw); geglättet werden nur Wechsel zwischen Posen
-    const mix = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
-    const zielV = laufBeine ? mix(sV, fuss(0), GL.lw) : sV, zielH = laufBeine ? mix(sH, fuss(Math.PI), GL.lw) : sH;
+    // ── Zielpose wählen ──
+    const imZyklus = !air && lauf && pose !== 'bremsen' && pose !== 'schieben';
+    const laufAnteil = weich(Math.max(0, Math.min(1, (tempo - .3) / .5)));
     if (neu) {
-      const imLauf = laufBeine && GL.lauf, kF = imLauf ? 1 : .26, kA = wurf > 0 ? .55 : imLauf ? 1 : .22;
-      GL.fV[0] += (zielV[0] - GL.fV[0]) * kF; GL.fV[1] += (zielV[1] - GL.fV[1]) * kF;
-      GL.fH[0] += (zielH[0] - GL.fH[0]) * kF; GL.fH[1] += (zielH[1] - GL.fH[1]) * kF;
-      GL.aH += (aH - GL.aH) * kA; GL.aV += (aV - GL.aV) * kA; GL.el += (ellbogen - GL.el) * kA; GL.lauf = laufBeine;
+      AN.lw = Math.max(0, Math.min(1, AN.lw + (imZyklus ? .1 : -.15)));
+      if (imZyklus) {
+        const schritt = schrittLaenge(GEHEN) + (schrittLaenge(LAUF) - schrittLaenge(GEHEN)) * laufAnteil;
+        AN.ph = (AN.ph + Math.abs(P.x - letzteXE) / (schritt * MASS) * 4) % 8;
+      }
+      letzteXE = P.x;
     }
-    aH = GL.aH; aV = GL.aV; ellbogen = GL.el;
+    let ziel;
+    if (!air) {
+      if (imZyklus) ziel = mischP(STEHEN, mischP(zyklusPose(GEHEN, AN.ph), zyklusPose(LAUF, AN.ph), laufAnteil), AN.lw);
+      else { const atem = Math.sin(t / 40) * (ruhig ? .3 : 1); ziel = { ...STEHEN, lean: STEHEN.lean + atem * .8, uF: STEHEN.uF + atem * 1.5, uB: STEHEN.uB - atem * 1.5 };
+        if (KB.steh > 90) { const v = Math.sin(KB.steh / 90) * 4; ziel.tF += v; ziel.tB += v; ziel.lean += v * .2; } }
+      if (pose === 'bremsen') ziel = BREMSEN;
+      else if (pose === 'schieben') ziel = SCHIEBEN;
+      else if (pose === 'kante') { const w = Math.sin(t / 6); ziel = PO(6 + w * 9, 10, 10, 12, -6, 8, 0, 90 + w * 55, 20, -90 + w * 55, 20, 16); }
+      else if (pose === 'abstuetzen') ziel = { ...HOCKE, lean: 30, uF: 25, eF: 5 };
+      if (duck > .02 && pose !== 'abstuetzen') ziel = mischP(ziel, HOCKE, Math.min(1, duck * (imZyklus ? .55 : 1)));   // im Weiterlaufen nur kurz einfedern
+    } else {
+      if (pose === 'sturz') { const w = Math.sin(t / 4); ziel = PO(-6, 25 + w * 10, 40, 0, -15 - w * 10, 55, 0, 125 + w * 35, 30, -115 - w * 35, 30, -10); }
+      else if (abspr) ziel = ABSPRUNG;
+      else if (steigt) ziel = STEIGEN;
+      else if (faellt) ziel = mischP(SCHEITEL, FALLEN, Math.min(1, (P.vy - 1.2) / 3));
+      else ziel = SCHEITEL;
+    }
+    if (wurf > 0) ziel = { ...ziel, uF: 85, eF: 5 };
+    if (KB.blick && !air) ziel = { ...ziel, head: ziel.head - 14 + Math.sin(KB.steh / 40) * 3 };
+    // ── weich überblenden ──
+    if (neu) {
+      const k = imZyklus && AN.zyklus ? .55 : wurf > 0 ? .5 : (!air && duck > .3) ? .45 : .22;
+      AN.pose = mischP(AN.pose, ziel, ruhig ? Math.min(1, k * 1.5) : k); AN.zyklus = imZyklus;
+    }
+    const q = AN.pose;
+    // ── Gelenke (Vorwärtskinematik ab der Hüfte) ──
+    const bein = (tt, kk) => { const a1 = tt * GRAD, a2 = (tt - kk) * GRAD, kx = OS2 * Math.sin(a1), ky = OS2 * Math.cos(a1); return [kx, ky, kx + US2 * Math.sin(a2), ky + US2 * Math.cos(a2)]; };
+    const bN = bein(q.tF, q.kF), bF = bein(q.tB, q.kB);
+    // Standfuß auf den Boden setzen (am Boden), in der Luft feste Hüfthöhe
+    const spitze = ff => Math.max(0, Math.sin(-ff * GRAD) * 2.6);   // Stiefelspitze zeigt nach unten (Abdrücken)
+    const HY = air ? -12.6 + q.hy : -Math.max(bN[3] + spitze(q.fF), bF[3] + spitze(q.fB)) + .05, HX = 0;
+    const SX = .5, SY = HY - 7.8, KX = 1.15, KY = HY - 11.9;
+    const lean = q.lean * GRAD;
+    const phase2 = AN.ph / 8 * Math.PI * 4;   // zweimal pro Zyklus (für Wippen von Saum und Funke)
+    const schaukel = imZyklus ? Math.sin(phase2) * AN.lw : 0;
     // Gedämpfte Farben (etwas zur Nacht hin gemischt)
     const jH = mischen(F.gewand[0], '#ffffff', .06), jD = mischen(F.gewand[1], NACHT, .08), jS = mischen(F.gewand[1], '#05060f', .35);
     const hoseH = mischen(F.hose[0], '#5a6aa8', .25), hoseD = mischen(F.hose[1], '#05060f', .1);
     const kapH = mischen(F.kapuze[0], '#ffffff', .06), kapD = mischen(F.kapuze[1], NACHT, .1);
     const stH = mischen(F.stiefel[1], '#2a1c14', .35), stD = mischen(F.stiefel[1], '#05060f', .5);
     const haut0 = F.haut[0], haut1 = F.haut[1], LICHT = 'rgba(200,225,255,.28)';
-    const bein = (bx, ziel, standard, hinten) => {
-      let [zx, zy] = ziel || standard; zx += bx;
-      const hx0 = HX + bx * .5, [kx, ky, fx, fy] = kette(hx0, HY, zx, zy, OS, US, 1);
-      gliedKette([hx0, HY, kx, ky, fx, fy - 1.6], [1.55, 1.12, .9], hinten ? hoseD : hoseH, hinten ? 0 : LICHT);
-      if (!hinten) el(kx + .3, ky, .5, .35, 'rgba(255,255,255,.12)', 0, 0);   // Kniefalte
-      cx.save(); cx.translate(fx, fy); cx.rotate(fy < -.3 ? Math.min(.5, -fy * .08) : 0);
-      // Stiefel: Schaft mit türkisem Rand, Kappe, helle Sohle
+    const zeichneBein = (b, fuss, bx, hinten) => {
+      const [kx, ky, fx, fy] = b, hx0 = HX + bx;
+      gliedKette([hx0, HY, hx0 + kx, HY + ky, hx0 + fx, HY + fy - 1.6], [1.55, 1.12, .9], hinten ? hoseD : hoseH, hinten ? 0 : LICHT);
+      if (!hinten) el(hx0 + kx + .3, HY + ky, .5, .35, 'rgba(255,255,255,.12)', 0, 0);   // Kniefalte
+      cx.save(); cx.translate(hx0 + fx, HY + fy); cx.rotate(-fuss * GRAD);
       cx.beginPath(); cx.moveTo(-1.2, -2.6); cx.lineTo(-1.35, -.4); cx.quadraticCurveTo(-1.3, 0, -.8, 0); cx.lineTo(2.5, 0); cx.quadraticCurveTo(3, -.2, 2.7, -1); cx.quadraticCurveTo(1.6, -1.6, .9, -1.7); cx.lineTo(.9, -2.6); cx.closePath();
       cx.fillStyle = hinten ? stD : vg(-2.6, 0, stH, stD); cx.fill(); cx.strokeStyle = OL; cx.lineWidth = .4; cx.stroke();
       cx.fillStyle = hinten ? 'rgba(40,160,160,.5)' : F.futter; cx.fillRect(-1.25, -2.75, 2.2, .45);
@@ -18954,12 +18982,10 @@ setLang();menuSignature='';updateInterface();
       if (P.boots) { cx.fillStyle = 'rgba(220,255,250,.9)'; cx.beginPath(); cx.moveTo(-1.2, -2.2); cx.quadraticCurveTo(-4, -4.8, -4.4, -2); cx.quadraticCurveTo(-3, -2.2, -1.2, -1.4); cx.fill(); }
       cx.restore();
     };
-    const arm = (dx, winkel, hinten) => {
-      const ax = SX + dx, ay = SY + .7, L = OA + UA - ellbogen * 2.2;
-      const hx = ax + Math.sin(winkel) * L, hy = ay + Math.cos(winkel) * L;
-      const [ex, ey] = kette(ax, ay, hx, hy, OA, UA, -1);
+    const arm = (dx, ob, ell, hinten) => {
+      const ax = SX + dx, ay = SY + .7, u = ob * GRAD, f = (ob + ell) * GRAD;
+      const ex = ax + OA2 * Math.sin(u), ey = ay + OA2 * Math.cos(u), hx = ex + UA2 * Math.sin(f), hy = ey + UA2 * Math.cos(f);
       gliedKette([ax, ay, ex, ey, hx, hy], [1.25, .98, .78], hinten ? jS : jH, hinten ? 0 : LICHT);
-      // Ärmelbündchen und Hand (in Richtung des Unterarms)
       const w = Math.atan2(hy - ey, hx - ex);
       cx.save(); cx.translate(hx, hy); cx.rotate(w);
       cx.fillStyle = hinten ? 'rgba(30,120,130,.7)' : F.futter; cx.fillRect(-.5, -.85, .5, 1.7);
@@ -18967,6 +18993,9 @@ setLang();menuSignature='';updateInterface();
       cx.restore();
       if (!hinten && (feuer || wurf > 0)) { const g = cx.createRadialGradient(hx, hy, .3, hx, hy, 5); g.addColorStop(0, feuer ? 'rgba(255,190,100,.8)' : 'rgba(255,230,160,.6)'); g.addColorStop(1, 'rgba(255,160,60,0)'); cx.fillStyle = g; cx.beginPath(); cx.arc(hx, hy, 5, 0, 7); cx.fill(); }
     };
+    const oberkoerper = (fn) => { cx.save(); cx.translate(HX, HY); cx.rotate(lean); cx.translate(-HX, -HY); fn(); cx.restore(); };
+    // Hinten: Schal, fernes Bein, ferner Arm, Zopf
+    oberkoerper(() => {
     // Schal-Enden: lang, weich, mit Faltenlinie
     const schal = (oy, laenge, dicke, ph) => {
       const w1 = Math.sin(t / 9 + ph) * 1.4 * wellen * (.4 + schalWind), w2 = Math.sin(t / 9 + ph + 1.5) * 2.1 * wellen * (.4 + schalWind);
@@ -18984,12 +19013,15 @@ setLang();menuSignature='';updateInterface();
       for (let i = 0; i < 4; i++) { const k = ((t * .6 + i * 9) % 36) / 36, sx2 = SX - 4 - k * 16 - schalWind * 4, sy2 = SY + 2 + Math.sin(t / 7 + i) * 2 + (1 - schalWind) * k * 6;
         cx.globalAlpha = 1 - k; funkeForm(sx2, sy2, .9 * (1 - k * .5), '#fff3b0'); } cx.globalAlpha = 1; }
     else { schal(.3, 10, 1.9, 0); schal(-.5, 7.6, 1.6, 2.2); }
-    // Hinteres Bein, hinterer Arm
-    bein(-.8, [GL.fH[0], Math.min(0, GL.fH[1])], null, true);
-    arm(-1, aH, true);
+    });
+    zeichneBein(bF, q.fB, -.4, true);
+    oberkoerper(() => {
+      arm(-1, q.uB, q.eB, true);
     if (F.zopf) { const zs = Math.sin(t / 11) * .5 * wellen + schalWind * 1.3; strich([KX - 2.6, KY + .8, KX - 3.7 - zs * .4, KY + 3.2, KX - 4 - zs, KY + 5.6], 1.25, mischen(F.haar[1], NACHT, .15), true); el(KX - 4 - zs, KY + 6, .65, .65, F.futter, 0, .35); }
-    // ── Mantel: tailliert, mit Kragen, Knopfleiste, Gürtel und Faltenwurf ──
-    const wehen = lauf ? Math.sin(th * 2) * .5 : air ? (faellt ? -.9 : .7) : 0;
+    });
+    // Mantel (mit dem Oberkörper geneigt)
+    const wehen = schaukel * .5 + (air ? (faellt ? -.9 : .7) : 0);
+    oberkoerper(() => {
     const mantel = () => { cx.beginPath();
       cx.moveTo(SX - 2.7, SY - .3); cx.quadraticCurveTo(SX - 3.3, SY + 4, HX - 2.5, HY - 1.4);
       cx.quadraticCurveTo(HX - 3.6 - wehen, HY + 2.2, HX - 4 - wehen, HY + 3.6);
@@ -19016,10 +19048,12 @@ setLang();menuSignature='';updateInterface();
     cx.fillStyle = '#e8c35a'; cx.fillRect(HX + 1.3, HY - 1.75, .9, .8); cx.strokeStyle = OL; cx.lineWidth = .25; cx.strokeRect(HX + 1.3, HY - 1.75, .9, .8);
     // Saum in Türkis
     cx.strokeStyle = F.saum; cx.globalAlpha = .7; cx.lineWidth = .4; cx.beginPath(); cx.moveTo(HX - 3.7 - wehen, HY + 3.4); cx.quadraticCurveTo(HX - .2, HY + 4, HX + 3.5, HY + 3); cx.stroke(); cx.globalAlpha = 1;
-    // Vorderes Bein
-    bein(.8, [GL.fV[0], Math.min(0, GL.fV[1])], null, false);
-    // ── Kopf mit tiefer Kapuze ──
-    const nick = (lauf ? Math.sin(th * 2) * .025 : Math.sin(t / 50) * (ruhig ? .01 : .02)) + (KB.blick ? -.22 + Math.sin(KB.steh / 40) * .05 : 0) + (pose === 'kante' ? .22 : 0) + (pose === 'sturz' ? -.16 : 0) + duck * .15 - KB.lehne * .55;   // Kopf bleibt ruhig nach vorn gerichtet
+    });
+    // Nahes Bein über dem Mantelsaum
+    zeichneBein(bN, q.fF, .4, false);
+    // Kopf, Schal, naher Arm, Funke (mit dem Oberkörper geneigt; der Kopf gleicht die Neigung teilweise aus)
+    oberkoerper(() => {
+    const nick = (q.head - q.lean * .55) * GRAD + (imZyklus ? Math.sin(phase2) * .02 : 0);
     cx.save(); cx.translate(KX, KY); cx.rotate(nick);
     const zw = Math.sin(t / 12) * .5 * wellen + schalWind * 1.2 + (faellt ? 1.1 : 0);
     // Kapuzenzipfel und Überwurf auf den Schultern
@@ -19034,7 +19068,7 @@ setLang();menuSignature='';updateInterface();
     cx.beginPath(); cx.moveTo(.4, -2.6); cx.quadraticCurveTo(2.6, -2.6, 2.9, -.9); cx.lineTo(3.55, .35); cx.lineTo(2.95, .75); cx.quadraticCurveTo(3.25, 1.2, 3, 1.55); cx.quadraticCurveTo(3.05, 2.4, 2.3, 2.9); cx.lineTo(.2, 3.4); cx.closePath();
     cx.fillStyle = vg(-2.6, 3, haut0, haut1); cx.fill();
     // Schatten der Kapuze oben im Gesicht
-    g = cx.createLinearGradient(0, -2.8, 0, -.4); g.addColorStop(0, 'rgba(10,10,40,.55)'); g.addColorStop(1, 'rgba(10,10,40,0)'); cx.fillStyle = g; cx.fillRect(-1, -3, 5, 2.8);
+    const g = cx.createLinearGradient(0, -2.8, 0, -.4); g.addColorStop(0, 'rgba(10,10,40,.55)'); g.addColorStop(1, 'rgba(10,10,40,0)'); cx.fillStyle = g; cx.fillRect(-1, -3, 5, 2.8);
     // Haar unter der Kapuze
     cx.fillStyle = mischen(F.haar[0], NACHT, .1); cx.beginPath();
     if (F.strubbel) { cx.moveTo(.2, -2.7); cx.quadraticCurveTo(2.4, -3.1, 3.3, -1.6); cx.lineTo(2.6, -1.8); cx.lineTo(2.3, -1.1); cx.lineTo(1.8, -1.7); cx.lineTo(1.2, -1.1); cx.quadraticCurveTo(.8, -1.8, .2, -1.4); }
@@ -19055,10 +19089,9 @@ setLang();menuSignature='';updateInterface();
     // Schal um den Hals (Knoten vorn)
     cx.beginPath(); cx.ellipse(SX + .3, SY - .4, 3, 1.3, -.08, 0, 7); cx.fillStyle = vg(SY - 2, SY + 1, F.schal[0], F.schal[1]); cx.fill(); cx.strokeStyle = OL; cx.lineWidth = .4; cx.stroke();
     el(SX + 2.2, SY + .2, .9, .8, F.schal[1], 0, .35);
-    // Vorderer Arm
-    arm(.9, aV, false);
+    arm(.9, q.uF, q.eF, false);
     // Traumfunke vor der Brust: warmes Licht, das auf Mantel und Gesicht fällt
-    const fx0 = SX + 1.7, fy0 = SY + 3.3 + (lauf ? Math.sin(th * 2) * .25 : 0), puls = ruhig ? 1 : 1 + Math.sin(t / 16) * .06;
+    const fx0 = SX + 1.7, fy0 = SY + 3.3 + schaukel * .25, puls = ruhig ? 1 : 1 + Math.sin(t / 16) * .06;
     const gr = (nm ? 8 + 8 * licht : 7) * (feuer ? 1.15 : 1);
     cx.save(); cx.globalCompositeOperation = 'lighter';
     const gg = cx.createRadialGradient(fx0, fy0, .3, fx0, fy0, gr);
@@ -19067,6 +19100,7 @@ setLang();menuSignature='';updateInterface();
     cx.strokeStyle = 'rgba(20,16,10,.6)'; cx.lineWidth = .25; cx.beginPath(); cx.moveTo(SX + 1.2, SY + .6); cx.lineTo(fx0, fy0 - 1.2); cx.stroke();
     funkeForm(fx0, fy0, 1.45 * puls, funkeKern);
     el(fx0, fy0, .42, .42, '#fffbe8', 0, 0);
+    });
     // Verwandlung beim Stern: goldene Funken wirbeln spiralförmig von den Füßen bis über den Kopf
     if (o.morphStern) { const k = 1 - o.mp;
       for (let i = 0; i < 14; i++) { const h = ((i / 14 + k * 1.4) % 1), w = h * Math.PI * 6 + i, r = 6.5 - h * 2;
