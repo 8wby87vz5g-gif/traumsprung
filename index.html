@@ -1109,7 +1109,7 @@ function musStep(){
 // Wachbrücken (R) tragen in Hand-Leveln auch im Traum – nur der Albtraum nimmt sie weg.
 // 3.7: Lauftempo wie bei Giana Sisters – ruhiger (vorher 3.55)
 // 3.8: wach ruhig und konzentriert (2.6), im Traum und Albtraum flotter (3.0)
-const runSpeed=()=>{const wach=dreamPhase===0&&level>0&&window.TRAUMSPRUNG_LEVEL_HANDMADE;return P&&!P.ground?(wach?2.3:2.65):(wach?2.1:2.4)};   /* 4.0-p25: noch etwas gemächlicher (Wunsch; vorher 2,3 / 2,65, davor 2,6 / 3,0) */
+const runSpeed=()=>{const wach=dreamPhase===0&&level>0&&window.TRAUMSPRUNG_LEVEL_HANDMADE;const f=window.TRAUMSPRUNG_TEMPO??.86,fl=window.TRAUMSPRUNG_TEMPO_LUFT??.96;return P&&!P.ground?(wach?2.3:2.65)*fl:(wach?2.1:2.4)*f};   /* 4.0-p60: ruhigeres Spieltempo (Wunsch): am Boden 86 % (1,8), in der Luft 96 % (2,2) – so bleiben alle Sprungweiten schaffbar */   /* 4.0-p25: noch etwas gemächlicher (Wunsch; vorher 2,3 / 2,65, davor 2,6 / 3,0) */
 try{window.TRAUMSPRUNG_HERO=localStorage.getItem('traumsprung-held')||'';}catch(e){window.TRAUMSPRUNG_HERO='';}
 const rOn=()=>dreamPhase===0||(dreamPhase===1&&level>0&&!!window.TRAUMSPRUNG_LEVEL_HANDMADE);
 const sol=(tx,ty)=>tx<0||tx>=W||(ty>=0&&ty<H&&('#PB?XKCJI'.includes(grid[ty][tx])||(grid[ty][tx]==='D'&&dreamPhase>=1)||(grid[ty][tx]==='V'&&dreamPhase>=1)||(grid[ty][tx]==='R'&&rOn())||(grid[ty][tx]==='Q'&&dreamPhase!==1)||(grid[ty][tx]==='Y'&&dreamPhase===1)));   // 4.0 Welt 4: Q = Pegeltür (offen im Traum), Y = Wassertür (offen wach)
@@ -8066,7 +8066,7 @@ setLang();menuSignature='';updateInterface();
     return;
   }
   window.__traumsprungDreamGateInstalled=true;
-  const VERSION='1.0 (Build 98)';
+  const VERSION='1.0 (Build 99)';
   const KEY_TIME='traumsprung-playtime-v1';
   const KEY_NAME='traumsprung-menu-nickname-v1';
   const KEY_DREAM='traumsprung-menu-realm-v1';
@@ -13144,7 +13144,7 @@ setLang();menuSignature='';updateInterface();
     const l = law.l;
     if (law.fall > 0) { law.fall++; if (law.fall > 50) { l.vorbei = true; law = null; } return; }
     law.age++;
-    const sp = dreamPhase === 1 ? 1.2 : (l.speed || 2.4);
+    const sp = (dreamPhase === 1 ? 1.2 : (l.speed || 2.4)) * (window.TRAUMSPRUNG_TEMPO ?? .86);   // 4.0-p60: im selben Verhältnis wie das ruhigere Lauftempo
     law.x += Math.min(sp, law.age / 40 * sp);   // läuft langsam an
     if (law.x + 3 * T >= l.bis * T) { law.fall = 1; for (let i = 0; i < 30; i++) spark(l.bis * T, 9 * T + (i % 5) * 20, '#e8fbff', 1); if (typeof snd === 'function') snd(60, .9, 'triangle', .06); return; }
     if (!P.dead && P.x < law.x + 3 * T - 6) { if (typeof die === 'function') die(); }
@@ -18837,124 +18837,203 @@ setLang();menuSignature='';updateInterface();
     if (umriss) { cx.strokeStyle = OL; cx.lineWidth = breite + .9; cx.stroke(); }
     cx.strokeStyle = col; cx.lineWidth = breite; cx.stroke();
   }
+  // Eigener Schrittzyklus für die langen Beine: an die gelaufene Strecke gekoppelt (kein Trippeln, kein Rutschen)
+  let zyklusE = 0, letzteXE = 0;
+  const mischen = (hex, ziel, f) => { const a = parseInt(farbe(hex).slice(1), 16), b = parseInt(ziel.slice(1), 16);
+    const k = (x, y) => Math.round(x + (y - x) * f); return `rgb(${k(a >> 16, b >> 16)},${k((a >> 8) & 255, (b >> 8) & 255)},${k(a & 255, b & 255)})`; };
+  // Gliedmaße als weich verjüngte Form mit Licht von vorn-oben (statt einfacher Linie)
+  function glied2(x0, y0, x1, y1, r0, r1, col, hellKante) {
+    const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy) || .01; let nx = -dy / L, ny = dx / L;
+    if (nx * .6 - ny * .8 < 0) { nx = -nx; ny = -ny; }
+    const w = Math.atan2(dy, dx);
+    cx.beginPath(); cx.moveTo(x0 + nx * r0, y0 + ny * r0); cx.lineTo(x1 + nx * r1, y1 + ny * r1);
+    cx.arc(x1, y1, r1, Math.atan2(ny, nx), Math.atan2(-ny, -nx), (Math.atan2(ny, nx) - w + 7 * Math.PI) % (2 * Math.PI) < Math.PI);
+    cx.lineTo(x0 - nx * r0, y0 - ny * r0);
+    cx.arc(x0, y0, r0, Math.atan2(-ny, -nx), Math.atan2(ny, nx), (Math.atan2(-ny, -nx) - w + 8 * Math.PI) % (2 * Math.PI) < Math.PI);
+    cx.closePath(); cx.fillStyle = col; cx.fill(); cx.strokeStyle = OL; cx.lineWidth = .4; cx.stroke();
+    if (hellKante) { cx.strokeStyle = hellKante; cx.lineWidth = .45; cx.beginPath(); cx.moveTo(x0 + nx * r0 * .55, y0 + ny * r0 * .55); cx.lineTo(x1 + nx * r1 * .55, y1 + ny * r1 * .55); cx.stroke(); }
+  }
+  // Ganze Gliedmaße (Ober- und Unterteil) ohne sichtbares Gelenk: erst Umriss, dann Füllung, dann Lichtkante
+  function kapsel(x0, y0, x1, y1, r0, r1) {
+    const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy) || .01, nx = -dy / L, ny = dx / L, w = Math.atan2(dy, dx);
+    cx.moveTo(x0 + nx * r0, y0 + ny * r0); cx.lineTo(x1 + nx * r1, y1 + ny * r1);
+    cx.arc(x1, y1, r1, w + Math.PI / 2, w - Math.PI / 2, true);
+    cx.lineTo(x0 - nx * r0, y0 - ny * r0);
+    cx.arc(x0, y0, r0, w - Math.PI / 2, w + Math.PI / 2, true); cx.closePath();
+  }
+  function gliedKette(p, r, col, hellKante) {
+    cx.beginPath(); for (let i = 0; i + 2 < p.length; i += 2) kapsel(p[i], p[i + 1], p[i + 2], p[i + 3], r[i / 2] + .42, r[i / 2 + 1] + .42); cx.fillStyle = OL; cx.fill('nonzero');
+    cx.beginPath(); for (let i = 0; i + 2 < p.length; i += 2) kapsel(p[i], p[i + 1], p[i + 2], p[i + 3], r[i / 2], r[i / 2 + 1]); cx.fillStyle = col; cx.fill('nonzero');
+    if (hellKante) { cx.strokeStyle = hellKante; cx.lineWidth = .4; cx.beginPath();
+      for (let i = 0; i + 2 < p.length; i += 2) { const dx = p[i + 2] - p[i], dy = p[i + 3] - p[i + 1], L = Math.hypot(dx, dy) || .01; let nx = -dy / L, ny = dx / L; if (nx * .6 - ny * .8 < 0) { nx = -nx; ny = -ny; }
+        if (i === 0) cx.moveTo(p[i] + nx * r[0] * .5, p[i + 1] + ny * r[0] * .5); cx.lineTo(p[i + 2] + nx * r[i / 2 + 1] * .5, p[i + 3] + ny * r[i / 2 + 1] * .5); }
+      cx.stroke(); }
+  }
   function zeichneEcht(o) {
-    const { F, K, air, lauf, tempo, steigt, faellt, pose, duck, KB, th, ruhig, feuer, fFarbe, funkeKern, hell, nm, licht } = o;
-    const yb = o.yk * .7 + duck * 2.4;   // Körper sinkt beim Landen tiefer in die Knie
-    const wellen = ruhig ? 0 : 1;
+    const { F, K, air, lauf, tempo, steigt, faellt, pose, duck, KB, ruhig, feuer, funkeKern, hell, nm, licht } = o;
+    const wellen = ruhig ? 0 : 1, NACHT = '#1c2036';
+    // Lesbarkeit am Handy: Figur etwas größer zeichnen (Fußpunkt bleibt) und leichtes Gegenlicht dahinter
+    cx.scale(1.16, 1.16);
+    { const g0 = cx.createRadialGradient(.5, -14, 2, .5, -14, 17); g0.addColorStop(0, nm ? 'rgba(255,190,170,.16)' : 'rgba(200,220,255,.2)'); g0.addColorStop(1, 'rgba(200,220,255,0)');
+      cx.fillStyle = g0; cx.beginPath(); cx.arc(.5, -14, 17, 0, 7); cx.fill(); }
+    // Schrittlänge und Zyklus (ruhiger Gang wie im Film)
+    const A2 = 2.2 + tempo * 3.6, HUB2 = 1.3 + tempo * 2.4;
+    if (lauf) zyklusE += Math.abs(P.x - letzteXE) / (2 * A2) * Math.PI; else if (!air) zyklusE = 0;
+    letzteXE = P.x;
+    const th = zyklusE % (Math.PI * 2);
+    const bob = lauf && pose !== 'bremsen' ? -Math.abs(Math.sin(th)) * .7 + .35 : air ? 0 : Math.sin(t / 32) * (ruhig ? .1 : .3);
+    const yb = bob + duck * 2.4 + (pose === 'schieben' ? .8 : 0) + (pose === 'bremsen' ? 1 : 0);
     // Skelett
-    const HX = 0, HY = -12.6 + yb, SX = .5, SY = -20.4 + yb, KX = 1.1, KY = -24.4 + yb;
+    const HX = 0, HY = -12.6 + yb, SX = .5, SY = -20.4 + yb, KX = 1.15, KY = -24.5 + yb;
     const OS = 6.5, US = 6.4, OA = 4.8, UA = 4.5;
-    // Schrittweite für lange Beine
-    const A2 = 2.4 + tempo * 4.6, HUB2 = 1.6 + tempo * 3.4;
     const fuss = ph0 => { const q = (th + ph0) % (Math.PI * 2); return [A2 * Math.cos(q), q < Math.PI ? 0 : -HUB2 * Math.sin(q - Math.PI)]; };
-    let sV = [2.2, 0], sH = [-2.4, 0];
-    if (steigt) { sV = [4.4, -6.2]; sH = [-3.6, -1.6]; }
-    else if (faellt) { sV = [4.2, -1.8]; sH = [-4.4, -2.6]; }
-    else if (air) { sV = [3, -3.6]; sH = [-3, -2]; }
-    if (!air && duck > .05) { sV = [2.2 + duck * 2.2, 0]; sH = [-2.4 - duck * 1.4, 0]; }
-    if (pose === 'sturz') { const k = Math.sin(t / 3); sV = [3.4 + k * 1.6, -2.6 - k * 1.4]; sH = [-3.6 - k * 1.6, -1.6 + k * 1.4]; }
-    else if (pose === 'schieben') { sV = [2.6, 0]; sH = [-7.2, 0]; }
-    else if (pose === 'bremsen') { sV = [6.2, 0]; sH = [-1.6, 0]; }
-    else if (pose === 'kante') { sV = [3.4, -1.2 - Math.max(0, Math.sin(t / 5)) * 2.4]; sH = [-2.2, 0]; }
-    else if (KB.steh > 90) { const v = Math.sin(KB.steh / 70) * .9; sV = [2.2 + v, 0]; sH = [-2.4 + v, 0]; }
+    let sV = [2, 0], sH = [-2.2, 0];
+    if (steigt) { sV = [4.2, -5.6]; sH = [-3.2, -1.4]; }
+    else if (faellt) { sV = [3.8, -1.6]; sH = [-4, -2.4]; }
+    else if (air) { sV = [3, -3.4]; sH = [-3, -1.8]; }
+    if (!air && duck > .05) { sV = [2 + duck * 2.2, 0]; sH = [-2.2 - duck * 1.4, 0]; }
+    if (pose === 'sturz') { const k = Math.sin(t / 5); sV = [3.4 + k * 1.2, -2.4 - k]; sH = [-3.4 - k * 1.2, -1.4 + k]; }
+    else if (pose === 'schieben') { sV = [2.6, 0]; sH = [-7, 0]; }
+    else if (pose === 'bremsen') { sV = [5.8, 0]; sH = [-1.4, 0]; }
+    else if (pose === 'kante') { sV = [3.2, -1 - Math.max(0, Math.sin(t / 7)) * 2]; sH = [-2, 0]; }
+    else if (KB.steh > 90) { const v = Math.sin(KB.steh / 90) * .8; sV = [2 + v, 0]; sH = [-2.2 + v, 0]; }
     const laufBeine = lauf && pose !== 'bremsen' && pose !== 'schieben';
-    // Armwinkel (0 = hängt, +π/2 = nach vorn, π = nach oben)
-    let aH = lauf ? Math.cos(th) * (.5 + tempo * .7) : steigt ? -2.2 : faellt ? -1.6 : air ? -1.1 : .08, aV = lauf ? -Math.cos(th) * (.5 + tempo * .7) : steigt ? 2.4 : faellt ? 1.9 : air ? 1.3 : .12;
-    let ellbogen = lauf ? .9 + tempo * .5 : .25;
+    // Arme: ruhiger Schwung, Ellbogen leicht gebeugt
+    let aH = lauf ? Math.cos(th) * (.35 + tempo * .45) : steigt ? -.8 : faellt ? -1.15 : air ? -.6 : .06;
+    let aV = lauf ? -Math.cos(th) * (.35 + tempo * .45) : steigt ? 1.25 : faellt ? 1.45 : air ? .95 : .1;
+    let ellbogen = lauf ? .7 + tempo * .4 : .2;
     if (pose === 'schieben') { aH = 1.5; aV = 1.55; ellbogen = .5; }
-    else if (pose === 'bremsen') { aH = -1.2; aV = 1.3; }
-    else if (pose === 'kante') { aH = -1.8 + Math.sin(t / 3.2) * .9; aV = 2 + Math.sin(t / 3.2 + 2) * .9; ellbogen = .3; }
-    else if (pose === 'sturz') { aH = -2.3 + Math.sin(t / 2.6) * .6; aV = 2.5 + Math.sin(t / 2.6 + 1.5) * .6; ellbogen = .4; }
+    else if (pose === 'bremsen') { aH = -1; aV = 1.1; }
+    else if (pose === 'kante') { aH = -1.6 + Math.sin(t / 5) * .7; aV = 1.8 + Math.sin(t / 5 + 2) * .7; ellbogen = .3; }
+    else if (pose === 'sturz') { aH = -2.1 + Math.sin(t / 4) * .45; aV = 2.3 + Math.sin(t / 4 + 1.5) * .45; ellbogen = .4; }
     else if (pose === 'abstuetzen') { aH = .5; aV = .75; ellbogen = .2; }
     else if (!air && duck > .25) { aH = .5 * duck; aV = 1 * duck; }
     if (wurf > 0) { aV = 1.75; ellbogen = .05; }
-    const gew = farbe(F.gewand[1]), gewH = farbe(F.gewand[0]), hose = farbe(F.hose[0]), stiefel = farbe(F.stiefel[1]);
+    // Gedämpfte Farben (etwas zur Nacht hin gemischt)
+    const jH = mischen(F.gewand[0], '#ffffff', .06), jD = mischen(F.gewand[1], NACHT, .08), jS = mischen(F.gewand[1], '#05060f', .35);
+    const hoseH = mischen(F.hose[0], '#5a6aa8', .25), hoseD = mischen(F.hose[1], '#05060f', .1);
+    const kapH = mischen(F.kapuze[0], '#ffffff', .06), kapD = mischen(F.kapuze[1], NACHT, .1);
+    const stH = mischen(F.stiefel[1], '#2a1c14', .35), stD = mischen(F.stiefel[1], '#05060f', .5);
+    const haut0 = F.haut[0], haut1 = F.haut[1], LICHT = 'rgba(200,225,255,.28)';
     const bein = (bx, ziel, standard, hinten) => {
       let [zx, zy] = ziel || standard; zx += bx;
-      const [kx, ky, fx, fy] = kette(HX + bx * .5, HY, zx, zy, OS, US, 1);
-      const c = hinten ? dunkler(hose, .7) : hose;
-      strich([HX + bx * .5, HY, kx, ky], 2.5, c, true);
-      strich([kx, ky, fx, fy - .9], 2.1, c, true);
+      const hx0 = HX + bx * .5, [kx, ky, fx, fy] = kette(hx0, HY, zx, zy, OS, US, 1);
+      gliedKette([hx0, HY, kx, ky, fx, fy - 1.6], [1.55, 1.12, .9], hinten ? hoseD : hoseH, hinten ? 0 : LICHT);
+      if (!hinten) el(kx + .3, ky, .5, .35, 'rgba(255,255,255,.12)', 0, 0);   // Kniefalte
       cx.save(); cx.translate(fx, fy); cx.rotate(fy < -.3 ? Math.min(.5, -fy * .08) : 0);
-      cx.fillStyle = hinten ? dunkler(stiefel, .7) : stiefel; cx.strokeStyle = OL; cx.lineWidth = .6;
-      cx.beginPath(); cx.moveTo(-1.3, -1.9); cx.quadraticCurveTo(-1.6, 0, -1.1, 0); cx.lineTo(2.6, 0); cx.quadraticCurveTo(2.8, -1.1, 1, -1.8); cx.closePath(); cx.fill(); cx.stroke();
-      if (P.boots) { cx.fillStyle = 'rgba(220,255,250,.9)'; cx.beginPath(); cx.moveTo(-1.2, -1.6); cx.quadraticCurveTo(-4, -4.2, -4.4, -1.4); cx.quadraticCurveTo(-3, -1.6, -1.2, -.8); cx.fill(); }
+      // Stiefel: Schaft mit türkisem Rand, Kappe, helle Sohle
+      cx.beginPath(); cx.moveTo(-1.2, -2.6); cx.lineTo(-1.35, -.4); cx.quadraticCurveTo(-1.3, 0, -.8, 0); cx.lineTo(2.5, 0); cx.quadraticCurveTo(3, -.2, 2.7, -1); cx.quadraticCurveTo(1.6, -1.6, .9, -1.7); cx.lineTo(.9, -2.6); cx.closePath();
+      cx.fillStyle = hinten ? stD : vg(-2.6, 0, stH, stD); cx.fill(); cx.strokeStyle = OL; cx.lineWidth = .4; cx.stroke();
+      cx.fillStyle = hinten ? 'rgba(40,160,160,.5)' : F.futter; cx.fillRect(-1.25, -2.75, 2.2, .45);
+      cx.fillStyle = hinten ? 'rgba(200,220,230,.35)' : 'rgba(225,240,245,.8)'; cx.fillRect(-1.2, -.35, 4, .35);
+      if (P.boots) { cx.fillStyle = 'rgba(220,255,250,.9)'; cx.beginPath(); cx.moveTo(-1.2, -2.2); cx.quadraticCurveTo(-4, -4.8, -4.4, -2); cx.quadraticCurveTo(-3, -2.2, -1.2, -1.4); cx.fill(); }
       cx.restore();
     };
     const arm = (dx, winkel, hinten) => {
-      const ax = SX + dx, ay = SY + .6, L = OA + UA - ellbogen * 2.2;
+      const ax = SX + dx, ay = SY + .7, L = OA + UA - ellbogen * 2.2;
       const hx = ax + Math.sin(winkel) * L, hy = ay + Math.cos(winkel) * L;
       const [ex, ey] = kette(ax, ay, hx, hy, OA, UA, -1);
-      const c = hinten ? dunkler(gew, .75) : gewH;
-      strich([ax, ay, ex, ey], 2.1, c, true);
-      strich([ex, ey, hx, hy], 1.8, c, true);
-      el(hx, hy, .8, .8, hinten ? dunkler(farbe(F.haut[1]), .75) : F.haut[1], 0, .45);
+      gliedKette([ax, ay, ex, ey, hx, hy], [1.25, .98, .78], hinten ? jS : jH, hinten ? 0 : LICHT);
+      // Ärmelbündchen und Hand (in Richtung des Unterarms)
+      const w = Math.atan2(hy - ey, hx - ex);
+      cx.save(); cx.translate(hx, hy); cx.rotate(w);
+      cx.fillStyle = hinten ? 'rgba(30,120,130,.7)' : F.futter; cx.fillRect(-.5, -.85, .5, 1.7);
+      cx.beginPath(); cx.ellipse(.65, 0, .9, .68, 0, 0, 7); cx.fillStyle = hinten ? mischen(haut1, NACHT, .35) : vg(-1, 1, haut1, mischen(haut1, NACHT, .2)); cx.fill(); cx.strokeStyle = OL; cx.lineWidth = .35; cx.stroke();
+      cx.restore();
       if (!hinten && (feuer || wurf > 0)) { const g = cx.createRadialGradient(hx, hy, .3, hx, hy, 5); g.addColorStop(0, feuer ? 'rgba(255,190,100,.8)' : 'rgba(255,230,160,.6)'); g.addColorStop(1, 'rgba(255,160,60,0)'); cx.fillStyle = g; cx.beginPath(); cx.arc(hx, hy, 5, 0, 7); cx.fill(); }
     };
-    // Schal-Enden (hinter dem Körper, lang und wehend)
+    // Schal-Enden: lang, weich, mit Faltenlinie
     const schal = (oy, laenge, dicke, ph) => {
-      const w1 = Math.sin(t / 7 + ph) * 1.6 * wellen * (.4 + schalWind), w2 = Math.sin(t / 7 + ph + 1.5) * 2.4 * wellen * (.4 + schalWind);
-      const hebt = schalWind * 6, haengt = (1 - Math.min(1, schalWind)) * 9;
-      const ax = SX - 1.6, ay = SY - .6 + oy, mx = ax - laenge * .5, my = ay + haengt * .5 - hebt * .5 + w1, ex = ax - laenge * (.5 + schalWind * .5), ey = ay + haengt - hebt + w2;
+      const w1 = Math.sin(t / 9 + ph) * 1.4 * wellen * (.4 + schalWind), w2 = Math.sin(t / 9 + ph + 1.5) * 2.1 * wellen * (.4 + schalWind);
+      const hebt = schalWind * 5.5, haengt = (1 - Math.min(1, schalWind)) * 8.5;
+      const ax = SX - 1.6, ay = SY - .5 + oy, mx = ax - laenge * .5, my = ay + haengt * .5 - hebt * .5 + w1, ex = ax - laenge * (.5 + schalWind * .5), ey = ay + haengt - hebt + w2;
       cx.beginPath(); cx.moveTo(ax, ay - dicke * .5); cx.quadraticCurveTo(mx, my - dicke * .5, ex, ey - dicke * .25); cx.lineTo(ex - .2, ey + dicke * .35); cx.quadraticCurveTo(mx, my + dicke * .55, ax, ay + dicke * .55); cx.closePath();
-      cx.fillStyle = vg(ay - 3, ay + 8, F.schal[0], F.schal[1]); cx.fill(); cx.strokeStyle = OL; cx.lineWidth = .5; cx.stroke();
-      if (F.schalStreif) { cx.strokeStyle = F.schalStreif; cx.lineWidth = .7; cx.beginPath(); cx.moveTo(ex + 1.4, ey - dicke * .2); cx.lineTo(ex + 1.2, ey + dicke * .3); cx.stroke(); }
+      cx.fillStyle = vg(ay - 3, ay + 8, F.schal[0], F.schal[1]); cx.fill(); cx.strokeStyle = OL; cx.lineWidth = .4; cx.stroke();
+      cx.strokeStyle = 'rgba(0,40,50,.35)'; cx.lineWidth = .35; cx.beginPath(); cx.moveTo(ax - .5, ay + .1); cx.quadraticCurveTo(mx, my + .1, ex + .5, ey + .1); cx.stroke();
+      // Fransen
+      cx.strokeStyle = F.schal[1]; cx.lineWidth = .3; for (let i = 0; i < 3; i++) { cx.beginPath(); cx.moveTo(ex - .1, ey - dicke * .2 + i * dicke * .25); cx.lineTo(ex - 1, ey - dicke * .2 + i * dicke * .25 + w2 * .1); cx.stroke(); }
+      if (F.schalStreif) { cx.strokeStyle = F.schalStreif; cx.lineWidth = .6; cx.beginPath(); cx.moveTo(ex + 1.4, ey - dicke * .2); cx.lineTo(ex + 1.2, ey + dicke * .3); cx.stroke(); }
     };
-    schal(.3, 10.5, 1.9, 0); schal(-.5, 8, 1.6, 2.2);
-    // Hinteres Bein und hinterer Arm
+    schal(.3, 10, 1.9, 0); schal(-.5, 7.6, 1.6, 2.2);
+    // Hinteres Bein, hinterer Arm
     bein(-.8, laufBeine ? fuss(Math.PI) : null, sH, true);
     arm(-1, aH, true);
-    // Zopf (Lumi) hinter dem Kopf
-    if (F.zopf) { const zs = Math.sin(t / 9) * .5 * wellen + schalWind * 1.4; strich([KX - 2.4, KY + .6, KX - 3.6 - zs * .4, KY + 3, KX - 4 - zs, KY + 5.4], 1.3, farbe(F.haar[1]), true); el(KX - 4 - zs, KY + 5.8, .7, .7, F.futter, 0, .4); }
-    // Rumpf: Jacke bis knapp über die Knie, leicht tailliert
-    const wehen = lauf ? Math.sin(th * 2) * .6 : air ? (faellt ? -.8 : .8) : 0;
-    cx.beginPath();
-    cx.moveTo(SX - 2.6, SY - .4); cx.quadraticCurveTo(SX - 3.2, SY + 4, HX - 2.6, HY - 1.4);
-    cx.quadraticCurveTo(HX - 3.6 - wehen, HY + 2, HX - 3.8 - wehen, HY + 3.2);
-    cx.quadraticCurveTo(HX, HY + 3.9, HX + 3.6, HY + 2.9);
-    cx.quadraticCurveTo(HX + 3.2, HY + 1.2, HX + 2.4, HY - 1.4);
-    cx.quadraticCurveTo(SX + 3.4, SY + 4, SX + 2.6, SY - .4);
-    cx.quadraticCurveTo(SX, SY - 1.4, SX - 2.6, SY - .4); cx.closePath();
-    cx.fillStyle = vg(SY, HY + 3, gewH, gew); cx.fill(); cx.strokeStyle = OL; cx.lineWidth = .6; cx.stroke();
-    // Gürtel und Lichtkante
-    cx.strokeStyle = 'rgba(8,12,36,.6)'; cx.lineWidth = .9; cx.beginPath(); cx.moveTo(HX - 2.7, HY - 1.2); cx.quadraticCurveTo(HX, HY - .6, HX + 2.5, HY - 1.3); cx.stroke();
-    cx.strokeStyle = F.saum; cx.lineWidth = .45; cx.stroke();
-    cx.strokeStyle = 'rgba(170,240,255,.45)'; cx.lineWidth = .55; cx.beginPath(); cx.moveTo(SX + 2.5, SY + .2); cx.quadraticCurveTo(SX + 3.2, SY + 4, HX + 2.5, HY - 1); cx.stroke();
+    if (F.zopf) { const zs = Math.sin(t / 11) * .5 * wellen + schalWind * 1.3; strich([KX - 2.6, KY + .8, KX - 3.7 - zs * .4, KY + 3.2, KX - 4 - zs, KY + 5.6], 1.25, mischen(F.haar[1], NACHT, .15), true); el(KX - 4 - zs, KY + 6, .65, .65, F.futter, 0, .35); }
+    // ── Mantel: tailliert, mit Kragen, Knopfleiste, Gürtel und Faltenwurf ──
+    const wehen = lauf ? Math.sin(th * 2) * .5 : air ? (faellt ? -.9 : .7) : 0;
+    const mantel = () => { cx.beginPath();
+      cx.moveTo(SX - 2.7, SY - .3); cx.quadraticCurveTo(SX - 3.3, SY + 4, HX - 2.5, HY - 1.4);
+      cx.quadraticCurveTo(HX - 3.6 - wehen, HY + 2.2, HX - 4 - wehen, HY + 3.6);
+      cx.quadraticCurveTo(HX - .2, HY + 4.3, HX + 3.7, HY + 3.2);
+      cx.quadraticCurveTo(HX + 3.2, HY + 1.2, HX + 2.4, HY - 1.4);
+      cx.quadraticCurveTo(SX + 3.5, SY + 4, SX + 2.7, SY - .3);
+      cx.quadraticCurveTo(SX, SY - 1.5, SX - 2.7, SY - .3); cx.closePath(); };
+    mantel(); cx.fillStyle = vg(SY - 1, HY + 4, jH, jD); cx.fill(); cx.strokeStyle = OL; cx.lineWidth = .45; cx.stroke();
+    cx.save(); mantel(); cx.clip();
+    // Schatten auf der Rückseite, Licht vorn
+    let g = cx.createLinearGradient(SX - 3.5, 0, SX + 3.5, 0); g.addColorStop(0, 'rgba(4,6,20,.45)'); g.addColorStop(.45, 'rgba(4,6,20,0)'); g.addColorStop(.85, 'rgba(190,220,255,0)'); g.addColorStop(1, 'rgba(190,220,255,.22)');
+    cx.fillStyle = g; cx.fillRect(SX - 5, SY - 2, 11, 18);
+    // Knopfleiste und Falten
+    cx.strokeStyle = 'rgba(4,6,20,.5)'; cx.lineWidth = .35; cx.beginPath(); cx.moveTo(SX + 1.4, SY + .8); cx.quadraticCurveTo(HX + 1.7, HY - 3, HX + 1.9, HY + 3.6); cx.stroke();
+    for (const by of [SY + 2.6, SY + 4.8]) el(SX + 1.75, by, .28, .28, '#d9b860', 0, 0);
+    cx.beginPath(); cx.moveTo(HX - 1.6 - wehen * .5, HY + .6); cx.quadraticCurveTo(HX - 2, HY + 2.4, HX - 2.4 - wehen, HY + 3.8); cx.moveTo(HX + .6, HY + .8); cx.lineTo(HX + .4, HY + 3.8); cx.stroke();
+    cx.restore();
+    // Gürtel mit goldener Schnalle
+    cx.strokeStyle = 'rgba(8,10,30,.75)'; cx.lineWidth = .8; cx.beginPath(); cx.moveTo(HX - 2.6, HY - 1.3); cx.quadraticCurveTo(HX, HY - .7, HX + 2.5, HY - 1.4); cx.stroke();
+    cx.strokeStyle = F.saum; cx.lineWidth = .3; cx.stroke();
+    cx.fillStyle = '#e8c35a'; cx.fillRect(HX + 1.3, HY - 1.75, .9, .8); cx.strokeStyle = OL; cx.lineWidth = .25; cx.strokeRect(HX + 1.3, HY - 1.75, .9, .8);
+    // Saum in Türkis
+    cx.strokeStyle = F.saum; cx.globalAlpha = .7; cx.lineWidth = .4; cx.beginPath(); cx.moveTo(HX - 3.7 - wehen, HY + 3.4); cx.quadraticCurveTo(HX - .2, HY + 4, HX + 3.5, HY + 3); cx.stroke(); cx.globalAlpha = 1;
     // Vorderes Bein
     bein(.8, laufBeine ? fuss(0) : null, sV, false);
-    // Kopf mit Kapuze
-    const nick = (lauf ? Math.sin(th * 2) * .03 : Math.sin(t / 40) * (ruhig ? .01 : .025)) + (KB.blick ? -.22 + Math.sin(KB.steh / 30) * .06 : 0) + (pose === 'kante' ? .22 : 0) + (pose === 'sturz' ? -.18 : 0) + duck * .15;
+    // ── Kopf mit tiefer Kapuze ──
+    const nick = (lauf ? Math.sin(th * 2) * .025 : Math.sin(t / 50) * (ruhig ? .01 : .02)) + (KB.blick ? -.22 + Math.sin(KB.steh / 40) * .05 : 0) + (pose === 'kante' ? .22 : 0) + (pose === 'sturz' ? -.16 : 0) + duck * .15;
     cx.save(); cx.translate(KX, KY); cx.rotate(nick);
-    const kap0 = farbe(F.kapuze[0]), kap1 = farbe(F.kapuze[1]);
-    // Kapuze: fällt hinten auf die Schultern, Zipfel
-    const zw = Math.sin(t / 10) * .6 * wellen + schalWind * 1.3 + (faellt ? 1.2 : 0);
-    cx.beginPath(); cx.moveTo(-1, -3.9); cx.quadraticCurveTo(-4.6, -4.4 - zw * .3, -6.2, -1.8 - zw); cx.quadraticCurveTo(-4.4, -.6, -3.6, 3.6); cx.quadraticCurveTo(-1, 4.8, 1.2, 3.4); cx.closePath();
-    cx.fillStyle = vg(-4, 4, kap0, kap1); cx.fill(); cx.strokeStyle = OL; cx.lineWidth = .55; cx.stroke();
-    el(0, -.2, 3.5, 3.9, vg(-4, 4, kap0, kap1), 0, .55);
-    // Gesicht im Profil: schlicht, ohne große Augen
-    el(1.5, .5, 2.05, 2.6, vg(-2, 3, F.haut[0], F.haut[1]), 0, 0);
-    cx.fillStyle = F.futter; cx.globalAlpha = .9; cx.beginPath(); cx.ellipse(.9, .3, 2.7, 3.2, 0, -1.1, 1.3); cx.lineWidth = .5; cx.strokeStyle = F.futter; cx.stroke(); cx.globalAlpha = 1;
+    const zw = Math.sin(t / 12) * .5 * wellen + schalWind * 1.2 + (faellt ? 1.1 : 0);
+    // Kapuzenzipfel und Überwurf auf den Schultern
+    cx.beginPath(); cx.moveTo(-1, -4); cx.quadraticCurveTo(-4.7, -4.5 - zw * .3, -6.3, -1.8 - zw); cx.quadraticCurveTo(-4.5, -.5, -3.8, 3.8); cx.quadraticCurveTo(-1, 5, 1.4, 3.6); cx.closePath();
+    cx.fillStyle = vg(-4, 4, kapH, kapD); cx.fill(); cx.strokeStyle = OL; cx.lineWidth = .45; cx.stroke();
+    // Kapuze
+    cx.beginPath(); cx.ellipse(0, -.2, 3.6, 4, 0, 0, 7); cx.fillStyle = vg(-4.2, 3.8, kapH, kapD); cx.fill(); cx.strokeStyle = OL; cx.lineWidth = .45; cx.stroke();
+    // Öffnung mit Schatten (Tiefe)
+    cx.beginPath(); cx.ellipse(1.55, .45, 2.35, 2.95, -.08, 0, 7); cx.fillStyle = '#0d1026'; cx.fill();
+    // Gesicht im Profil: Stirn, Nase, Lippen, Kinn
+    cx.save(); cx.beginPath(); cx.ellipse(1.55, .45, 2.35, 2.95, -.08, 0, 7); cx.clip();
+    cx.beginPath(); cx.moveTo(.4, -2.6); cx.quadraticCurveTo(2.6, -2.6, 2.9, -.9); cx.lineTo(3.55, .35); cx.lineTo(2.95, .75); cx.quadraticCurveTo(3.25, 1.2, 3, 1.55); cx.quadraticCurveTo(3.05, 2.4, 2.3, 2.9); cx.lineTo(.2, 3.4); cx.closePath();
+    cx.fillStyle = vg(-2.6, 3, haut0, haut1); cx.fill();
+    // Schatten der Kapuze oben im Gesicht
+    g = cx.createLinearGradient(0, -2.8, 0, -.4); g.addColorStop(0, 'rgba(10,10,40,.55)'); g.addColorStop(1, 'rgba(10,10,40,0)'); cx.fillStyle = g; cx.fillRect(-1, -3, 5, 2.8);
     // Haar unter der Kapuze
-    if (F.strubbel) { cx.fillStyle = farbe(F.haar[0]); cx.beginPath(); cx.moveTo(.2, -2.4); cx.quadraticCurveTo(2.2, -2.9, 3.4, -1.4); cx.quadraticCurveTo(2.2, -1.7, 1.6, -1); cx.quadraticCurveTo(1, -1.8, .2, -1.2); cx.closePath(); cx.fill(); }
-    else { cx.fillStyle = farbe(F.haar[0]); cx.beginPath(); cx.moveTo(.1, -2.4); cx.quadraticCurveTo(2.3, -2.8, 3.3, -1.1); cx.quadraticCurveTo(1.8, -1.6, .3, -1.3); cx.closePath(); cx.fill(); }
-    // Auge (Profil): kleiner dunkler Punkt, blinzelt
-    if (blinzel > 0) { cx.strokeStyle = '#2a1a22'; cx.lineWidth = .35; cx.beginPath(); cx.moveTo(2, .2); cx.lineTo(2.8, .2); cx.stroke(); }
-    else el(2.45, .15, .32, .42, '#1a1420', 0, 0);
-    el(2.2, 1.6, .55, .3, F.wange, 0, 0);
-    if (K.hut && K.hut !== 'keiner') { cx.save(); cx.translate(0, -.4); cx.scale(.42, .42); hut(K.hut, F); cx.restore(); }
+    cx.fillStyle = mischen(F.haar[0], NACHT, .1); cx.beginPath();
+    if (F.strubbel) { cx.moveTo(.2, -2.7); cx.quadraticCurveTo(2.4, -3.1, 3.3, -1.6); cx.lineTo(2.6, -1.8); cx.lineTo(2.3, -1.1); cx.lineTo(1.8, -1.7); cx.lineTo(1.2, -1.1); cx.quadraticCurveTo(.8, -1.8, .2, -1.4); }
+    else { cx.moveTo(.1, -2.7); cx.quadraticCurveTo(2.5, -3.1, 3.2, -1.2); cx.quadraticCurveTo(1.9, -1.8, 1, -1.6); cx.quadraticCurveTo(.5, -1.5, .1, -1.2); }
+    cx.closePath(); cx.fill();
+    // Auge, Braue, Wange
+    if (blinzel > 0) { cx.strokeStyle = '#2a1a22'; cx.lineWidth = .3; cx.beginPath(); cx.moveTo(1.9, -.25); cx.quadraticCurveTo(2.3, 0, 2.7, -.25); cx.stroke(); }
+    else { cx.fillStyle = '#16121c'; cx.beginPath(); cx.ellipse(2.3, -.25, .36, .46, .1, 0, 7); cx.fill(); el(2.42, -.38, .1, .1, 'rgba(255,255,255,.85)', 0, 0); }
+    cx.strokeStyle = 'rgba(40,24,30,.55)'; cx.lineWidth = .25; cx.beginPath(); cx.moveTo(1.8, -1); cx.lineTo(2.8, -1.05); cx.stroke();
+    el(2.1, 1.25, .6, .32, F.wange, 0, 0);
     cx.restore();
-    // Schal um den Hals
-    cx.beginPath(); cx.ellipse(SX + .3, SY - .5, 2.9, 1.25, -.08, 0, 7); cx.fillStyle = vg(SY - 2, SY + 1, F.schal[0], F.schal[1]); cx.fill(); cx.strokeStyle = OL; cx.lineWidth = .5; cx.stroke();
+    // Futterkante und Lichtkante der Kapuze
+    cx.strokeStyle = F.futter; cx.lineWidth = .45; cx.beginPath(); cx.ellipse(1.55, .45, 2.35, 2.95, -.08, -1.9, 1.5); cx.stroke();
+    cx.strokeStyle = 'rgba(200,225,255,.4)'; cx.lineWidth = .4; cx.beginPath(); cx.ellipse(0, -.2, 3.35, 3.75, 0, -2.6, -.6); cx.stroke();
+    if (K.hut && K.hut !== 'keiner') { cx.save(); cx.translate(0, -.5); cx.scale(.42, .42); hut(K.hut, F); cx.restore(); }
+    cx.restore();
+    // Schal um den Hals (Knoten vorn)
+    cx.beginPath(); cx.ellipse(SX + .3, SY - .4, 3, 1.3, -.08, 0, 7); cx.fillStyle = vg(SY - 2, SY + 1, F.schal[0], F.schal[1]); cx.fill(); cx.strokeStyle = OL; cx.lineWidth = .4; cx.stroke();
+    el(SX + 2.2, SY + .2, .9, .8, F.schal[1], 0, .35);
     // Vorderer Arm
     arm(.9, aV, false);
-    // Traumfunke: Anhänger vor der Brust, warmes Licht
-    const fx0 = SX + 1.6, fy0 = SY + 3.2 + (lauf ? Math.sin(th * 2) * .3 : 0), puls = ruhig ? 1 : 1 + Math.sin(t / 14) * .07;
-    const gr = (nm ? 8 + 8 * licht : 6.5) * (feuer ? 1.15 : 1);
+    // Traumfunke vor der Brust: warmes Licht, das auf Mantel und Gesicht fällt
+    const fx0 = SX + 1.7, fy0 = SY + 3.3 + (lauf ? Math.sin(th * 2) * .25 : 0), puls = ruhig ? 1 : 1 + Math.sin(t / 16) * .06;
+    const gr = (nm ? 8 + 8 * licht : 7) * (feuer ? 1.15 : 1);
+    cx.save(); cx.globalCompositeOperation = 'lighter';
     const gg = cx.createRadialGradient(fx0, fy0, .3, fx0, fy0, gr);
-    gg.addColorStop(0, feuer ? `rgba(255,170,80,${.6 * hell + .1})` : `rgba(255,232,150,${.65 * hell + .1})`); gg.addColorStop(1, 'rgba(255,220,130,0)');
-    cx.fillStyle = gg; cx.beginPath(); cx.arc(fx0, fy0, gr, 0, 7); cx.fill();
-    funkeForm(fx0, fy0, 1.55 * puls, funkeKern);
-    el(fx0, fy0, .45, .45, '#fffbe8', 0, 0);
+    gg.addColorStop(0, feuer ? `rgba(255,160,70,${.5 * hell + .08})` : `rgba(255,220,140,${.5 * hell + .08})`); gg.addColorStop(.4, feuer ? `rgba(255,120,40,${.16 * hell})` : `rgba(255,200,110,${.16 * hell})`); gg.addColorStop(1, 'rgba(255,200,110,0)');
+    cx.fillStyle = gg; cx.beginPath(); cx.arc(fx0, fy0, gr, 0, 7); cx.fill(); cx.restore();
+    cx.strokeStyle = 'rgba(20,16,10,.6)'; cx.lineWidth = .25; cx.beginPath(); cx.moveTo(SX + 1.2, SY + .6); cx.lineTo(fx0, fy0 - 1.2); cx.stroke();
+    funkeForm(fx0, fy0, 1.45 * puls, funkeKern);
+    el(fx0, fy0, .42, .42, '#fffbe8', 0, 0);
   }
   function hut(art, F) {
     if (art === 'muetze') {
