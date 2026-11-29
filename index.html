@@ -8066,7 +8066,7 @@ setLang();menuSignature='';updateInterface();
     return;
   }
   window.__traumsprungDreamGateInstalled=true;
-  const VERSION='1.0 (Build 102)';
+  const VERSION='1.0 (Build 103)';
   const KEY_TIME='traumsprung-playtime-v1';
   const KEY_NAME='traumsprung-menu-nickname-v1';
   const KEY_DREAM='traumsprung-menu-realm-v1';
@@ -18994,6 +18994,12 @@ setLang();menuSignature='';updateInterface();
       if (!hinten && (feuer || wurf > 0)) { const g = cx.createRadialGradient(hx, hy, .3, hx, hy, 5); g.addColorStop(0, feuer ? 'rgba(255,190,100,.8)' : 'rgba(255,230,160,.6)'); g.addColorStop(1, 'rgba(255,160,60,0)'); cx.fillStyle = g; cx.beginPath(); cx.arc(hx, hy, 5, 0, 7); cx.fill(); }
     };
     const oberkoerper = (fn) => { cx.save(); cx.translate(HX, HY); cx.rotate(lean); cx.translate(-HX, -HY); fn(); cx.restore(); };
+    // Sternform: leichte blaue Aura (Flammenzungen hinter dem Körper) – dezent, die Figur bleibt gut erkennbar
+    if (stern && !ruhig) { cx.save(); cx.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < 6; i++) { const ph2 = ((t * .9 + i * 11) % 40) / 40, ax = -4 + i * 1.8 + Math.sin(t / 7 + i) * .8, ay = HY + 1 - ph2 * 20;
+        cx.globalAlpha = Math.sin(ph2 * Math.PI) * .3; cx.fillStyle = i % 2 ? '#7fd8ff' : '#4a8cff';
+        cx.beginPath(); cx.moveTo(ax - 1.4, ay + 3); cx.quadraticCurveTo(ax - 1, ay - 1, ax, ay - 3.5); cx.quadraticCurveTo(ax + 1, ay - 1, ax + 1.4, ay + 3); cx.closePath(); cx.fill(); }
+      cx.restore(); cx.globalAlpha = 1; }
     // Hinten: Schal, fernes Bein, ferner Arm, Zopf
     oberkoerper(() => {
     // Schal-Enden: lang, weich, mit Faltenlinie
@@ -19017,7 +19023,7 @@ setLang();menuSignature='';updateInterface();
     zeichneBein(bF, q.fB, -.4, true);
     oberkoerper(() => {
       arm(-1, q.uB, q.eB, true);
-    if (F.zopf) { const zs = Math.sin(t / 11) * .5 * wellen + schalWind * 1.3; strich([KX - 2.6, KY + .8, KX - 3.7 - zs * .4, KY + 3.2, KX - 4 - zs, KY + 5.6], 1.25, mischen(F.haar[1], NACHT, .15), true); el(KX - 4 - zs, KY + 6, .65, .65, F.futter, 0, .35); }
+    if (F.zopf) { const zs = Math.sin(t / 11) * .5 * wellen + schalWind * 1.3; strich([KX - 2.9, KY + .6, KX - 4.2 - zs * .4, KY + 3.2, KX - 4.6 - zs, KY + 5.8], 1.5, stern ? '#5aa8ff' : farbe(F.haar[1]), true); el(KX - 4 - zs, KY + 6, .65, .65, F.futter, 0, .35); }
     });
     // Mantel (mit dem Oberkörper geneigt)
     const wehen = schaukel * .5 + (air ? (faellt ? -.9 : .7) : 0);
@@ -19055,37 +19061,51 @@ setLang();menuSignature='';updateInterface();
     oberkoerper(() => {
     const nick = (q.head - q.lean * .55) * GRAD + (imZyklus ? Math.sin(phase2) * .02 : 0);
     cx.save(); cx.translate(KX, KY); cx.rotate(nick); cx.scale(1.22, 1.22);   // Kopf etwas größer – passend zum Spielstil
-    const zw = Math.sin(t / 12) * .5 * wellen + schalWind * 1.2 + (faellt ? 1.1 : 0);
-    // Kapuzenzipfel und Überwurf auf den Schultern
-    cx.beginPath(); cx.moveTo(-1, -4); cx.quadraticCurveTo(-4.7, -4.5 - zw * .3, -6.3, -1.8 - zw); cx.quadraticCurveTo(-4.5, -.5, -3.8, 3.8); cx.quadraticCurveTo(-1, 5, 1.4, 3.6); cx.closePath();
-    cx.fillStyle = vg(-4, 4, kapH, kapD); cx.fill(); cx.strokeStyle = OL; cx.lineWidth = .85; cx.stroke();
-    // Kapuze
-    cx.beginPath(); cx.ellipse(0, -.2, 3.6, 4, 0, 0, 7); cx.fillStyle = vg(-4.2, 3.8, kapH, kapD); cx.fill(); cx.strokeStyle = OL; cx.lineWidth = .85; cx.stroke();
-    // Öffnung mit Schatten (Tiefe)
-    cx.beginPath(); cx.ellipse(1.55, .45, 2.35, 2.95, -.08, 0, 7); cx.fillStyle = '#0d1026'; cx.fill();
-    // Gesicht im Profil: Stirn, Nase, Lippen, Kinn
-    cx.save(); cx.beginPath(); cx.ellipse(1.55, .45, 2.35, 2.95, -.08, 0, 7); cx.clip();
-    cx.beginPath(); cx.moveTo(.4, -2.6); cx.quadraticCurveTo(2.6, -2.6, 2.9, -.9); cx.lineTo(3.55, .35); cx.lineTo(2.95, .75); cx.quadraticCurveTo(3.25, 1.2, 3, 1.55); cx.quadraticCurveTo(3.05, 2.4, 2.3, 2.9); cx.lineTo(.2, 3.4); cx.closePath();
-    cx.fillStyle = vg(-2.6, 3, haut0, haut1); cx.fill();
-    // Schatten der Kapuze oben im Gesicht
-    const g = cx.createLinearGradient(0, -2.8, 0, -.4); g.addColorStop(0, 'rgba(10,10,40,.55)'); g.addColorStop(1, 'rgba(10,10,40,0)'); cx.fillStyle = g; cx.fillRect(-1, -3, 5, 2.8);
-    // Haar unter der Kapuze
-    cx.fillStyle = mischen(F.haar[0], NACHT, .1); cx.beginPath();
-    if (F.strubbel) { cx.moveTo(.2, -2.7); cx.quadraticCurveTo(2.4, -3.1, 3.3, -1.6); cx.lineTo(2.6, -1.8); cx.lineTo(2.3, -1.1); cx.lineTo(1.8, -1.7); cx.lineTo(1.2, -1.1); cx.quadraticCurveTo(.8, -1.8, .2, -1.4); }
-    else { cx.moveTo(.1, -2.7); cx.quadraticCurveTo(2.5, -3.1, 3.2, -1.2); cx.quadraticCurveTo(1.9, -1.8, 1, -1.6); cx.quadraticCurveTo(.5, -1.5, .1, -1.2); }
-    cx.closePath(); cx.fill();
-    // Auge, Braue, Wange
-    if (blinzel > 0) { cx.strokeStyle = '#2a1a22'; cx.lineWidth = .4; cx.beginPath(); cx.moveTo(1.8, -.1); cx.quadraticCurveTo(2.3, .25, 2.85, -.1); cx.stroke(); }
-    else { cx.fillStyle = stern ? '#c88a10' : F.auge || '#1c6a8a'; cx.beginPath(); cx.ellipse(2.3, -.1, .55, .74, .1, 0, 7); cx.fill(); cx.fillStyle = '#0e1426'; cx.beginPath(); cx.ellipse(2.4, -.05, .3, .45, .1, 0, 7); cx.fill(); el(2.5, -.45, .2, .2, '#ffffff', 0, 0); el(2.15, .3, .09, .09, 'rgba(255,255,255,.8)', 0, 0); }
-    cx.strokeStyle = 'rgba(40,24,30,.55)'; cx.lineWidth = .25; cx.beginPath(); cx.moveTo(1.8, -1); cx.lineTo(2.8, -1.05); cx.stroke();
-    el(2.0, 1.4, .85, .45, F.wange, 0, 0);
-    cx.restore();
-    // Futterkante und Lichtkante der Kapuze
-    cx.strokeStyle = F.futter; cx.lineWidth = .45; cx.beginPath(); cx.ellipse(1.55, .45, 2.35, 2.95, -.08, -1.9, 1.5); cx.stroke();
-    cx.strokeStyle = 'rgba(200,225,255,.4)'; cx.lineWidth = .4; cx.beginPath(); cx.ellipse(0, -.2, 3.35, 3.75, 0, -2.6, -.6); cx.stroke();
-    el(-1.2, -2.6, 1.1, .55, 'rgba(255,255,255,.35)', -.5, 0);   // Glanzlicht wie bei Blöcken und Diamanten
-    if (stern) { cx.strokeStyle = '#ffd24a'; cx.lineWidth = .45; cx.beginPath(); cx.ellipse(0, -.2, 3.6, 4, 0, -2.9, -.2); cx.stroke(); funkeForm(1.4, -3.6, 1.05, '#fff3b0'); }
-    if (K.hut && K.hut !== 'keiner') { cx.save(); cx.translate(0, -.5); cx.scale(.42, .42); hut(K.hut, F); cx.restore(); }
+    // 4.0-p64: ohne Kapuze – menschlicher Kopf mit Haaren; beim Stern stehen die Haare leuchtend blau nach oben
+    const haarA = stern ? '#b8f4ff' : mischen(F.haar[0], '#ffffff', .05), haarB = stern ? '#2f7dff' : farbe(F.haar[1]);
+    const flackern = stern ? Math.sin(t / 3) * .25 : 0;
+    // Nacken / Hals
+    cx.fillStyle = haut1; cx.beginPath(); cx.moveTo(-.6, 2); cx.lineTo(1.4, 2.2); cx.lineTo(1.1, 4.4); cx.lineTo(-.6, 4.4); cx.closePath(); cx.fill(); cx.strokeStyle = OL; cx.lineWidth = .5; cx.stroke();
+    // Haar hinten (unter dem Kopf)
+    cx.beginPath(); cx.moveTo(-1.2, 3); cx.quadraticCurveTo(-3.6, 2, -3.4, -1); cx.quadraticCurveTo(-3.2, -3.6, -.4, -3.9); cx.lineTo(1.6, -3.4); cx.lineTo(.6, 1.4); cx.closePath();
+    cx.fillStyle = vg(-4, 3, haarA, haarB); cx.fill(); cx.strokeStyle = OL; cx.lineWidth = .5; cx.stroke();
+    // Kopf im Profil: Hinterkopf, Stirn, Nase, Lippen, Kinn
+    cx.beginPath(); cx.moveTo(-1.5, 2.4); cx.quadraticCurveTo(-2.7, .4, -2.2, -1.6); cx.quadraticCurveTo(-1.2, -3.5, .8, -3.5);
+    cx.quadraticCurveTo(2.6, -3.3, 2.95, -1.4); cx.lineTo(3.05, -.6); cx.lineTo(3.7, .55); cx.quadraticCurveTo(3.75, .9, 3.2, .95);
+    cx.quadraticCurveTo(3.4, 1.3, 3.15, 1.55); cx.quadraticCurveTo(3.35, 1.8, 3.05, 2.05); cx.quadraticCurveTo(3.15, 2.7, 2.5, 3.05);
+    cx.quadraticCurveTo(1.6, 3.4, .7, 2.9); cx.quadraticCurveTo(-.4, 2.9, -1.5, 2.4); cx.closePath();
+    cx.fillStyle = vg(-3.5, 3, haut0, haut1); cx.fill(); cx.strokeStyle = OL; cx.lineWidth = .75; cx.stroke();
+    // Ohr
+    el(-.3, .6, .55, .8, haut1, 0, 0); cx.strokeStyle = 'rgba(150,70,60,.55)'; cx.lineWidth = .22; cx.beginPath(); cx.ellipse(-.3, .6, .55, .8, 0, 0, 7); cx.stroke(); cx.beginPath(); cx.arc(-.2, .6, .28, -1, 1.2); cx.stroke();
+    // Auge (menschlich, mit Lid), Braue, Mund, Wange
+    if (blinzel > 0) { cx.strokeStyle = '#2a1a22'; cx.lineWidth = .4; cx.beginPath(); cx.moveTo(1.7, -.4); cx.quadraticCurveTo(2.2, -.1, 2.75, -.4); cx.stroke(); }
+    else {
+      cx.fillStyle = '#ffffff'; cx.beginPath(); cx.moveTo(1.65, -.4); cx.quadraticCurveTo(2.2, -1.05, 2.8, -.55); cx.quadraticCurveTo(2.3, .2, 1.65, -.4); cx.fill();
+      cx.fillStyle = stern ? '#40e8ff' : F.auge || '#1c6a8a'; cx.beginPath(); cx.arc(2.38, -.45, .42, 0, 7); cx.fill();
+      cx.fillStyle = '#0e1426'; cx.beginPath(); cx.arc(2.45, -.45, .22, 0, 7); cx.fill(); el(2.55, -.65, .12, .12, '#ffffff', 0, 0);
+      cx.strokeStyle = '#1a1020'; cx.lineWidth = .35; cx.beginPath(); cx.moveTo(1.6, -.45); cx.quadraticCurveTo(2.2, -1.1, 2.85, -.6); cx.stroke();
+      if (stern) { cx.save(); cx.globalCompositeOperation = 'lighter'; el(2.4, -.45, .9, .7, 'rgba(80,220,255,.35)', 0, 0); cx.restore(); }
+    }
+    cx.strokeStyle = mischen(F.haar[1], '#000000', .3); cx.lineWidth = .42; cx.beginPath(); cx.moveTo(1.55, -1.35); cx.quadraticCurveTo(2.2, -1.75, 2.95, -1.35); cx.stroke();
+    cx.strokeStyle = 'rgba(120,50,50,.7)'; cx.lineWidth = .28; cx.beginPath(); cx.moveTo(2.7, 1.55); cx.lineTo(3.1, 1.5); cx.stroke();
+    el(1.75, .85, .75, .42, F.wange, 0, 0);
+    // Haare vorn und oben – im Normalzustand verwuschelt, beim Stern hochstehende Stacheln (Verwandlung)
+    const bueschel = stern
+      ? [[-2.4, -2.2, -5.4, -5.6 + flackern, 1.3], [-1.2, -3.3, -2.8, -8.6 - flackern, 1.5], [.4, -3.7, .2, -9.6 + flackern, 1.5], [1.9, -3.4, 2.9, -8.4 - flackern, 1.4], [2.9, -2.4, 4.8, -5.6 + flackern, 1.1]]
+      : F.strubbel ? [[-2.3, -2.5, -4, -4.3, 1.2], [-.8, -3.5, -1.3, -5.6, 1.3], [.9, -3.6, 1.6, -5.8, 1.3], [2.4, -2.9, 3.9, -3.6, 1.1]]
+      : [[-2.2, -2.6, -3.4, -3.6, 1.2], [-.6, -3.6, -.9, -4.6, 1.4], [1.2, -3.5, 1.9, -4.3, 1.4], [2.6, -2.6, 3.6, -2.4, 1]];
+    if (stern) { cx.save(); cx.globalCompositeOperation = 'lighter'; const g2 = cx.createRadialGradient(.4, -4.5, .5, .4, -4.5, 6.5); g2.addColorStop(0, 'rgba(90,200,255,.45)'); g2.addColorStop(1, 'rgba(60,140,255,0)'); cx.fillStyle = g2; cx.beginPath(); cx.arc(.4, -4.5, 6.5, 0, 7); cx.fill(); cx.restore(); }
+    // Haarkappe mit wenigen breiten Büscheln, Pony über der Stirn
+    cx.beginPath(); cx.moveTo(-2.7, .2); cx.lineTo(-2.95, -1.5);
+    for (const [bx, by, sx2, sy2, br] of bueschel) { cx.lineTo(bx - br, by + .5); cx.quadraticCurveTo((bx - br + sx2) / 2 - .2, (by + sy2) / 2, sx2, sy2); cx.quadraticCurveTo((bx + br + sx2) / 2 + .3, (by + sy2) / 2 + .3, bx + br, by + .2); }
+    cx.lineTo(3.25, -1.7); cx.quadraticCurveTo(3.2, -1, 2.9, -.8); cx.quadraticCurveTo(2.5, -1.4, 2, -1.3); cx.quadraticCurveTo(1.6, -1.1, 1.3, -1.6);
+    cx.quadraticCurveTo(.6, -1.6, .1, -1.4); cx.quadraticCurveTo(-.7, -1, -1, .5); cx.quadraticCurveTo(-1.8, .7, -2.7, .2); cx.closePath();
+    cx.fillStyle = vg(stern ? -9.5 : -5.8, -.5, haarA, haarB); cx.fill(); cx.strokeStyle = OL; cx.lineWidth = .5; cx.stroke();
+    // eine feine Strähnenlinie für Tiefe
+    cx.strokeStyle = stern ? 'rgba(20,60,160,.45)' : 'rgba(40,30,70,.3)'; cx.lineWidth = .25; cx.beginPath(); cx.moveTo(-1.6, -1); cx.quadraticCurveTo(-.6, -2.8, 1, -3.1); cx.stroke();
+    // Glanz im Haar
+    el(.9, -2.9, 1, .32, stern ? 'rgba(255,255,255,.6)' : 'rgba(255,255,255,.45)', -.25, 0);
+    if (K.hut && K.hut !== 'keiner') { cx.save(); cx.translate(.3, -1.6); cx.scale(.42, .42); hut(K.hut, F); cx.restore(); }
     cx.restore();
     // Schal um den Hals (Knoten vorn)
     cx.beginPath(); cx.ellipse(SX + .3, SY - .4, 3.4, 1.6, -.08, 0, 7); cx.fillStyle = vg(SY - 2, SY + 1.2, F.schal[0], F.schal[1]); cx.fill(); cx.strokeStyle = OL; cx.lineWidth = .8; cx.stroke();
