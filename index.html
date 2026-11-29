@@ -8066,7 +8066,7 @@ setLang();menuSignature='';updateInterface();
     return;
   }
   window.__traumsprungDreamGateInstalled=true;
-  const VERSION='1.0 (Build 105)';
+  const VERSION='1.0 (Build 106)';
   const KEY_TIME='traumsprung-playtime-v1';
   const KEY_NAME='traumsprung-menu-nickname-v1';
   const KEY_DREAM='traumsprung-menu-realm-v1';
@@ -19060,7 +19060,7 @@ setLang();menuSignature='';updateInterface();
     oberkoerper(() => {
       schulter(-1.2, q.uB, false, true);
       arm(-1.2, q.uB, q.eB, true);
-      if (F.zopf) { const zs = Math.sin(t / 11) * .5 * wellen + schalWind * 1.3; strich([KX - 3.4, KY + .6, KX - 4.8 - zs * .4, KY + 3.4, KX - 5.2 - zs, KY + 6.2], 1.6, stern ? '#5aa8ff' : farbe(F.haar[1]), true); el(KX - 4.6 - zs, KY + 6.4, .7, .7, GOLD, 0, .35); }
+      if (F.zopf) { const zs = Math.sin(t / 11) * .5 * wellen + schalWind * 1.3; strich([KX - 3.2, KY + .2, KX - 4.3 - zs * .4, KY + 2.6, KX - 4.7 - zs, KY + 5], 1.15, stern ? '#5aa8ff' : farbe(F.haar[1]), true); el(KX - 4.6 - zs, KY + 5.2, .6, .6, GOLD, 0, .35); }
     });
     // Brustpanzer: breit und heldenhaft, V-Platte mit Goldrand, Energienähte, Gürtel und Hüftplatten
     const wehen = schaukel * .4;
@@ -19095,8 +19095,8 @@ setLang();menuSignature='';updateInterface();
     // Nacken / Hals
     cx.fillStyle = haut1; cx.beginPath(); cx.moveTo(-.6, 2); cx.lineTo(1.4, 2.2); cx.lineTo(1.1, 4.4); cx.lineTo(-.6, 4.4); cx.closePath(); cx.fill(); cx.strokeStyle = OL; cx.lineWidth = .5; cx.stroke();
     // Haar hinten (unter dem Kopf)
-    cx.beginPath(); cx.moveTo(-1.2, 3); cx.quadraticCurveTo(-3.6, 2, -3.4, -1); cx.quadraticCurveTo(-3.2, -3.6, -.4, -3.9); cx.lineTo(1.6, -3.4); cx.lineTo(.6, 1.4); cx.closePath();
-    cx.fillStyle = vg(-4, 3, haarA, haarB); cx.fill(); cx.strokeStyle = OL; cx.lineWidth = .5; cx.stroke();
+    cx.beginPath(); cx.moveTo(-1.6, 1.6); cx.quadraticCurveTo(-3.3, 1.2, -3.1, -1); cx.quadraticCurveTo(-3, -3.5, -.4, -3.8); cx.lineTo(1.6, -3.4); cx.lineTo(.2, .4); cx.closePath();
+    cx.fillStyle = vg(-4, 2, haarA, haarB); cx.fill(); cx.strokeStyle = OL; cx.lineWidth = .4; cx.stroke();
     // Kopf im Profil: Hinterkopf, Stirn, Nase, Lippen, Kinn
     cx.beginPath(); cx.moveTo(-1.5, 2.4); cx.quadraticCurveTo(-2.7, .4, -2.2, -1.6); cx.quadraticCurveTo(-1.2, -3.5, .8, -3.5);
     cx.quadraticCurveTo(2.6, -3.3, 2.95, -1.4); cx.lineTo(3.05, -.6); cx.lineTo(3.7, .55); cx.quadraticCurveTo(3.75, .9, 3.2, .95);
@@ -19104,19 +19104,23 @@ setLang();menuSignature='';updateInterface();
     cx.quadraticCurveTo(1.6, 3.4, .7, 2.9); cx.quadraticCurveTo(-.4, 2.9, -1.5, 2.4); cx.closePath();
     cx.fillStyle = vg(-3.5, 3, haut0, haut1); cx.fill(); cx.strokeStyle = OL; cx.lineWidth = .75; cx.stroke();
     // Ohr
-    el(-.3, .6, .55, .8, haut1, 0, 0); cx.strokeStyle = 'rgba(150,70,60,.55)'; cx.lineWidth = .22; cx.beginPath(); cx.ellipse(-.3, .6, .55, .8, 0, 0, 7); cx.stroke(); cx.beginPath(); cx.arc(-.2, .6, .28, -1, 1.2); cx.stroke();
+    el(-.25, .55, .5, .72, haut1, 0, 0); el(-.15, .6, .22, .38, 'rgba(200,110,100,.35)', 0, 0);   // Ohr, dezent
     // Auge (menschlich, mit Lid), Braue, Mund, Wange
     if (blinzel > 0) { cx.strokeStyle = '#2a1a22'; cx.lineWidth = .4; cx.beginPath(); cx.moveTo(1.7, -.4); cx.quadraticCurveTo(2.2, -.1, 2.75, -.4); cx.stroke(); }
     else {
-      cx.fillStyle = '#ffffff'; cx.beginPath(); cx.moveTo(1.65, -.4); cx.quadraticCurveTo(2.2, -1.05, 2.8, -.55); cx.quadraticCurveTo(2.3, .2, 1.65, -.4); cx.fill();
-      cx.fillStyle = stern ? '#40e8ff' : '#ffc83a'; cx.beginPath(); cx.arc(2.38, -.45, .44, 0, 7); cx.fill();
-      cx.fillStyle = '#0e1426'; cx.beginPath(); cx.arc(2.45, -.45, .22, 0, 7); cx.fill(); el(2.55, -.65, .12, .12, '#ffffff', 0, 0);
-      cx.strokeStyle = '#1a1020'; cx.lineWidth = .35; cx.beginPath(); cx.moveTo(1.6, -.45); cx.quadraticCurveTo(2.2, -1.1, 2.85, -.6); cx.stroke();
-      cx.save(); cx.globalCompositeOperation = 'lighter'; el(2.45, -.45, 1.05, .8, stern ? 'rgba(80,220,255,.45)' : 'rgba(255,200,80,.4)', 0, 0); cx.restore();   // leuchtende Augen
+      // klares Auge: weißes Mandelauge, goldene (Stern: türkise) Iris, dunkle Pupille, Glanzpunkt, kräftiger Lidstrich
+      cx.save(); cx.beginPath(); cx.moveTo(1.7, -.35); cx.quadraticCurveTo(2.25, -1.05, 2.9, -.5); cx.quadraticCurveTo(2.35, .25, 1.7, -.35); cx.closePath(); cx.fillStyle = '#fbfdff'; cx.fill(); cx.clip();
+      const ig = cx.createRadialGradient(2.45, -.5, .05, 2.45, -.45, .55); ig.addColorStop(0, stern ? '#e8fdff' : '#fff6c0'); ig.addColorStop(.45, stern ? '#33d6ff' : '#f2b51c'); ig.addColorStop(1, stern ? '#0a6fae' : '#8a5a08');
+      cx.fillStyle = ig; cx.beginPath(); cx.arc(2.45, -.45, .5, 0, 7); cx.fill();
+      cx.fillStyle = '#0c0a14'; cx.beginPath(); cx.arc(2.5, -.45, .21, 0, 7); cx.fill(); cx.restore();
+      el(2.6, -.68, .13, .13, '#ffffff', 0, 0);
+      cx.save(); cx.globalCompositeOperation = 'lighter'; el(2.45, -.45, .55, .45, stern ? 'rgba(80,220,255,.28)' : 'rgba(255,200,80,.2)', 0, 0); cx.restore();   // feiner Schimmer
+      cx.strokeStyle = '#140c18'; cx.lineWidth = .42; cx.beginPath(); cx.moveTo(1.6, -.42); cx.quadraticCurveTo(2.25, -1.12, 2.98, -.52); cx.stroke();
+      cx.lineWidth = .18; cx.strokeStyle = 'rgba(20,12,24,.5)'; cx.beginPath(); cx.moveTo(1.85, -.2); cx.quadraticCurveTo(2.35, .15, 2.8, -.3); cx.stroke();
     }
     cx.strokeStyle = mischen(F.haar[1], '#000000', .3); cx.lineWidth = .5; cx.beginPath(); cx.moveTo(1.45, -1.7); cx.quadraticCurveTo(2.2, -1.65, 3, -1.1); cx.stroke();   // entschlossene Braue
-    cx.strokeStyle = 'rgba(120,50,50,.7)'; cx.lineWidth = .28; cx.beginPath(); cx.moveTo(2.55, 1.6); cx.quadraticCurveTo(2.85, 1.7, 3.1, 1.45); cx.stroke();   // selbstbewusstes Lächeln
-    el(1.75, .85, .75, .42, F.wange, 0, 0);
+    cx.strokeStyle = 'rgba(110,40,45,.85)'; cx.lineWidth = .32; cx.beginPath(); cx.moveTo(2.4, 1.55); cx.quadraticCurveTo(2.85, 1.78, 3.15, 1.42); cx.stroke();   // selbstbewusstes Lächeln
+    el(1.8, .95, .55, .3, 'rgba(255,120,130,.3)', 0, 0);
     // Haare vorn und oben – im Normalzustand verwuschelt, beim Stern hochstehende Stacheln (Verwandlung)
     const bueschel = stern
       ? [[-2.4, -2.2, -5.4, -5.6 + flackern, 1.3], [-1.2, -3.3, -2.8, -8.6 - flackern, 1.5], [.4, -3.7, .2, -9.6 + flackern, 1.5], [1.9, -3.4, 2.9, -8.4 - flackern, 1.4], [2.9, -2.4, 4.8, -5.6 + flackern, 1.1]]
