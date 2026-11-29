@@ -8066,7 +8066,7 @@ setLang();menuSignature='';updateInterface();
     return;
   }
   window.__traumsprungDreamGateInstalled=true;
-  const VERSION='1.0 (Build 104)';
+  const VERSION='1.0 (Build 105)';
   const KEY_TIME='traumsprung-playtime-v1';
   const KEY_NAME='traumsprung-menu-nickname-v1';
   const KEY_DREAM='traumsprung-menu-realm-v1';
@@ -18960,123 +18960,135 @@ setLang();menuSignature='';updateInterface();
     // Standfuß auf den Boden setzen (am Boden), in der Luft feste Hüfthöhe
     const spitze = ff => Math.max(0, Math.sin(-ff * GRAD) * 2.6);   // Stiefelspitze zeigt nach unten (Abdrücken)
     const HY = air ? -12.6 + q.hy : -Math.max(bN[3] + spitze(q.fF), bF[3] + spitze(q.fB)) + .05, HX = 0;
-    const SX = .5, SY = HY - 7.8, KX = 1.2, KY = HY - 12.5;
+    const SX = .5, SY = HY - 8.1, KX = 1.3, KY = HY - 13.4;   // breiterer Oberkörper, größerer Kopf
     const lean = q.lean * GRAD;
     const phase2 = AN.ph / 8 * Math.PI * 4;   // zweimal pro Zyklus (für Wippen von Saum und Funke)
     const schaukel = imZyklus ? Math.sin(phase2) * AN.lw : 0;
     // 4.0-p63: Farben wie die Spielwelt – kräftig und leuchtend (Nachtblau, Türkis, Gold), nicht mehr gedämpft
-    // 4.0-p65: futuristischer Anzug (Standard): silberweiße Hightech-Jacke, Graphit-Hose, Handschuhe und Stiefel,
-    // leuchtende türkise Lichtlinien. Farben aus dem Kleiderschrank und die Sternform behalten ihre eigenen Farben.
-    const FUT = !stern && !(K.farbe && K.farbe !== 'standard' && HAUT[K.farbe]) && K.farbe !== 'regenbogen';
-    const LINIEN = FUT || stern, NEON = stern ? '#ffd24a' : '#5ff2e2', SCHEIN = stern ? 'rgba(255,210,74,.3)' : 'rgba(95,242,226,.28)';
-    const jH = FUT ? '#f2f5fc' : farbe(F.gewand[0]), jD = FUT ? '#8f9cbd' : farbe(F.gewand[1]), jS = FUT ? '#5c6684' : farbe(F.gewand2 ? F.gewand2[1] : F.gewand[1]);
-    const hoseH = FUT ? '#323a52' : mischen(F.hose[0], '#101430', .1), hoseD = FUT ? '#1b2030' : mischen(F.hose[1], '#05060f', .2);   // Hose deutlich dunkler als der Mantel
-    const handschuh = LINIEN ? (stern ? '#1a2050' : '#262c40') : null, ST = LINIEN ? .5 : 1;
-    // Leuchtlinie (Lichtnaht) mit weichem Schein
-    const neon = (pts, breite = .32) => { cx.save(); cx.lineCap = 'round'; cx.lineJoin = 'round'; cx.beginPath(); cx.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) cx.lineTo(pts[i], pts[i + 1]);
-      cx.globalCompositeOperation = 'lighter'; cx.strokeStyle = SCHEIN; cx.lineWidth = breite * 3.2; cx.stroke(); cx.globalCompositeOperation = 'source-over'; cx.strokeStyle = NEON; cx.lineWidth = breite; cx.stroke(); cx.restore(); };
-    const kapH = farbe(F.kapuze[0]), kapD = farbe(F.kapuze[1]);
-    const stH = FUT ? '#2c3348' : farbe(F.stiefel[0]), stD = FUT ? '#121620' : farbe(F.stiefel[1]);
-    const haut0 = F.haut[0], haut1 = F.haut[1], LICHT = 'rgba(200,225,255,.28)';
+    // ── 4.0-p66: Der Sternenhüter – Hauptfigur-Design ──
+    const oberkoerper = (fn) => { cx.save(); cx.translate(HX, HY); cx.rotate(lean); cx.translate(-HX, -HY); fn(); cx.restore(); };
+    // Silhouette: Kristall-Sternkrone, großer Schulterpanzer, übergroßer Energie-Handschuh, Umhangfetzen aus Sternenlicht.
+    // Palette: tiefes Nachtblau und Gold; durch die Rüstungsnähte fließt Sternenenergie. Sternform: Krone lodert, Haare blau.
+    const getoent = K.farbe && K.farbe !== 'standard' && HAUT[K.farbe];
+    const NAVY = getoent ? farbe(F.gewand[0]) : stern ? '#1c2c8a' : '#24388c', NAVY2 = getoent ? farbe(F.gewand[1]) : '#101a4c', NAVY3 = '#080c26';
+    const GOLD = stern ? '#fff1a8' : '#f4c64e', GOLD2 = stern ? '#ffcf40' : '#a9701a', ENERGIE = stern ? '#aef0ff' : '#ffe48a';
+    const KRIST0 = stern ? '#ffffff' : '#f2fbff', KRIST1 = stern ? '#6fdcff' : '#86c4ff';
+    const haut0 = F.haut[0], haut1 = F.haut[1], LICHT = 'rgba(170,200,255,.35)';
+    const pfad = pts => { cx.beginPath(); cx.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) cx.lineTo(pts[i], pts[i + 1]); };
+    // Energie fließt durch die Nähte (wandernde Lichtpulse)
+    const energie = (pts, b = .32) => { cx.save(); cx.lineCap = 'round'; cx.lineJoin = 'round'; pfad(pts);
+      cx.globalCompositeOperation = 'lighter'; cx.strokeStyle = stern ? 'rgba(120,220,255,.32)' : 'rgba(255,200,90,.28)'; cx.lineWidth = b * 3.4; cx.stroke();
+      cx.globalCompositeOperation = 'source-over'; cx.strokeStyle = GOLD; cx.lineWidth = b; cx.stroke();
+      if (!ruhig) { cx.setLineDash([1.1, 3.4]); cx.lineDashOffset = -t * .22; cx.strokeStyle = stern ? '#e8fbff' : '#fffbe2'; cx.lineWidth = b * .85; cx.stroke(); }
+      cx.restore(); };
+    // Sternenpartikel umkreisen die Figur (hinten / vorne)
+    const orbit = vorn => { if (ruhig) return; const n = stern ? 6 : 3;
+      for (let i = 0; i < n; i++) { const w = t / 45 + i * Math.PI * 2 / n, z = Math.sin(w); if ((z > 0) !== vorn) continue;
+        cx.globalAlpha = vorn ? .9 : .45; funkeForm(.5 + Math.cos(w) * 8.6, -15 + Math.sin(w * 2) * 1.6 + Math.sin(t / 25 + i) * .8, .65 + .3 * z, i % 2 ? '#fff3b0' : '#c8f2ff'); }
+      cx.globalAlpha = 1; };
+    // Umhangfetzen aus Sternenlicht
+    const umhang = () => { const wind = Math.min(1.2, schalWind);
+      for (let i = 0; i < 3; i++) { const ph = t / 11 + i * 1.7, sway = Math.sin(ph) * 1.1 * wellen;
+        const ax = SX - 2 + i * .2, ay = SY + .1 + i * 1.2, L = 8.5 + i * 2 + wind * 3;
+        const ex = ax - L * (.7 + wind * .3), ey = ay + (1 - Math.min(1, wind)) * 7.5 - wind * 3 + sway + i * 1.2, w0 = 1.7 - i * .3;
+        cx.beginPath(); cx.moveTo(ax, ay - w0 * .6); cx.quadraticCurveTo((ax + ex) / 2, (ay + ey) / 2 - w0 + sway * .4, ex, ey); cx.quadraticCurveTo((ax + ex) / 2 + .8, (ay + ey) / 2 + w0 * .7, ax, ay + w0 * .7); cx.closePath();
+        const g = cx.createLinearGradient(ax, ay, ex, ey); g.addColorStop(0, NAVY); g.addColorStop(.55, stern ? 'rgba(110,200,255,.8)' : 'rgba(70,100,220,.8)'); g.addColorStop(1, 'rgba(255,230,150,.12)');
+        cx.fillStyle = g; cx.fill(); cx.strokeStyle = stern ? 'rgba(200,240,255,.75)' : 'rgba(255,215,110,.7)'; cx.lineWidth = .3; cx.stroke();
+        for (let k = 1; k < 4; k++) { const kk = k / 4.2; el(ax + (ex - ax) * kk, ay + (ey - ay) * kk + Math.sin(ph + k) * .25, .2, .2, 'rgba(255,250,225,.95)', 0, 0); } }
+      for (let i = 0; i < 3; i++) { const k = ((t * .5 + i * 13) % 30) / 30, fx = SX - 11 - k * 7 - wind * 3, fy = SY + 3 + i * 2 - k * 2 + Math.sin(t / 8 + i);
+        cx.globalAlpha = (1 - k) * .85; cx.fillStyle = stern ? '#c8f2ff' : '#ffe9a0'; cx.beginPath(); cx.moveTo(fx, fy - .75); cx.lineTo(fx + .55, fy); cx.lineTo(fx, fy + .75); cx.lineTo(fx - .55, fy); cx.closePath(); cx.fill(); }
+      cx.globalAlpha = 1; };
+    // Gepanzerte Beine mit goldenen Kniestücken und Stiefeln mit leuchtender Sohle
     const zeichneBein = (b, fuss, bx, hinten) => {
       const [kx, ky, fx, fy] = b, hx0 = HX + bx;
-      gliedKette([hx0, HY, hx0 + kx, HY + ky, hx0 + fx, HY + fy - 1.6], [1.85, 1.35, 1.1], hinten ? hoseD : hoseH, hinten ? 0 : LICHT);
-      if (!hinten) el(hx0 + kx + .3, HY + ky, .5, .35, 'rgba(255,255,255,.12)', 0, 0);   // Kniefalte
-      if (LINIEN && !hinten) { neon([hx0 + .7, HY + .6, hx0 + kx + .55, HY + ky, hx0 + fx + .45, HY + fy - 2.6]); el(hx0 + kx + .2, HY + ky, .55, .55, NEON, 0, .3); }
-      if (LINIEN && hinten) { cx.globalAlpha = .45; neon([hx0 + .7, HY + .6, hx0 + kx + .55, HY + ky, hx0 + fx + .45, HY + fy - 2.6], .25); cx.globalAlpha = 1; }
+      gliedKette([hx0, HY, hx0 + kx, HY + ky, hx0 + fx, HY + fy - 1.7], [1.95, 1.4, 1.15], hinten ? NAVY3 : NAVY2, hinten ? 0 : LICHT);
+      const ang = Math.atan2(fy - ky, fx - kx);
+      cx.save(); cx.translate(hx0 + (kx + fx) / 2, HY + (ky + fy) / 2 - .7); cx.rotate(ang - Math.PI / 2);
+      cx.beginPath(); cx.moveTo(-1.3, -2.3); cx.lineTo(1.4, -2.3); cx.lineTo(1.15, 2); cx.lineTo(-1.15, 2.3); cx.closePath();
+      cx.fillStyle = hinten ? NAVY3 : vg(-2.3, 2.3, NAVY, NAVY2); cx.fill(); cx.strokeStyle = OL; cx.lineWidth = .55; cx.stroke(); cx.restore();
+      cx.globalAlpha = hinten ? .45 : 1; energie([hx0 + .9, HY + .7, hx0 + kx + .75, HY + ky - .5], hinten ? .22 : .3); cx.globalAlpha = 1;
+      cx.save(); cx.translate(hx0 + kx, HY + ky); cx.rotate(ang - Math.PI / 2);
+      cx.beginPath(); cx.moveTo(0, -1.5); cx.lineTo(1.55, -.2); cx.lineTo(.2, 1.3); cx.lineTo(-1.2, -.1); cx.closePath();
+      cx.fillStyle = hinten ? GOLD2 : vg(-1.5, 1.3, GOLD, GOLD2); cx.fill(); cx.strokeStyle = OL; cx.lineWidth = .5; cx.stroke(); cx.restore();
       cx.save(); cx.translate(hx0 + fx, HY + fy); cx.rotate(-fuss * GRAD);
-      cx.beginPath(); cx.moveTo(-1.2, -2.6); cx.lineTo(-1.35, -.4); cx.quadraticCurveTo(-1.3, 0, -.8, 0); cx.lineTo(2.5, 0); cx.quadraticCurveTo(3, -.2, 2.7, -1); cx.quadraticCurveTo(1.6, -1.6, .9, -1.7); cx.lineTo(.9, -2.6); cx.closePath();
-      cx.fillStyle = hinten ? stD : vg(-2.6, 0, stH, stD); cx.fill(); cx.strokeStyle = OL; cx.lineWidth = .8; cx.stroke();
-      cx.fillStyle = hinten ? 'rgba(40,160,160,.5)' : F.futter; cx.fillRect(-1.25, -2.75, 2.2, .45);
-      cx.fillStyle = LINIEN ? (hinten ? SCHEIN : NEON) : hinten ? 'rgba(200,220,230,.35)' : 'rgba(225,240,245,.8)'; cx.fillRect(-1.2, -.35, 4, .35);
-      if (P.boots) { cx.fillStyle = 'rgba(220,255,250,.9)'; cx.beginPath(); cx.moveTo(-1.2, -2.2); cx.quadraticCurveTo(-4, -4.8, -4.4, -2); cx.quadraticCurveTo(-3, -2.2, -1.2, -1.4); cx.fill(); }
+      cx.beginPath(); cx.moveTo(-1.45, -3); cx.lineTo(-1.55, -.4); cx.quadraticCurveTo(-1.45, 0, -.9, 0); cx.lineTo(3, 0); cx.quadraticCurveTo(3.6, -.3, 3.2, -1.15); cx.quadraticCurveTo(2, -1.85, 1.15, -1.95); cx.lineTo(1.15, -3); cx.closePath();
+      cx.fillStyle = hinten ? NAVY3 : vg(-3, 0, NAVY, NAVY3); cx.fill(); cx.strokeStyle = OL; cx.lineWidth = .6; cx.stroke();
+      cx.beginPath(); cx.moveTo(1.7, -1.65); cx.quadraticCurveTo(3.3, -1.45, 3.2, -.45); cx.lineTo(2, -.45); cx.closePath(); cx.fillStyle = hinten ? GOLD2 : GOLD; cx.fill();
+      cx.fillStyle = hinten ? GOLD2 : GOLD; cx.fillRect(-1.55, -3.2, 2.85, .6);
+      cx.fillStyle = hinten ? 'rgba(255,220,120,.45)' : ENERGIE; cx.fillRect(-1.35, -.34, 4.4, .34);
+      if (P.boots) { cx.fillStyle = 'rgba(220,255,250,.9)'; cx.beginPath(); cx.moveTo(-1.4, -2.4); cx.quadraticCurveTo(-4.2, -5, -4.6, -2.2); cx.quadraticCurveTo(-3.2, -2.4, -1.4, -1.5); cx.fill(); }
       cx.restore();
     };
+    // Schulterpanzer (Gold-Rand, kleiner Kristall)
+    const schulter = (dx, ob, gross, hinten) => { cx.save(); cx.translate(SX + dx, SY + .5); cx.rotate(ob * GRAD * .3);
+      const r = gross ? 2.6 : 1.9;
+      cx.beginPath(); cx.moveTo(-r, .6); cx.quadraticCurveTo(-r * 1.05, -r * .95, 0, -r * .95); cx.quadraticCurveTo(r * 1.15, -r * .9, r * 1.05, .7); cx.quadraticCurveTo(0, 1.4, -r, .6); cx.closePath();
+      cx.fillStyle = hinten ? NAVY3 : vg(-r, 1, NAVY, NAVY2); cx.fill(); cx.strokeStyle = OL; cx.lineWidth = .7; cx.stroke();
+      cx.strokeStyle = hinten ? GOLD2 : GOLD; cx.lineWidth = .55; cx.beginPath(); cx.moveTo(-r * .85, .5); cx.quadraticCurveTo(0, 1.25, r * .95, .6); cx.stroke();
+      if (gross) { el(-.6, -1.4, .95, .45, 'rgba(255,255,255,.3)', -.3, 0); cx.beginPath(); cx.moveTo(.4, -1.2); cx.lineTo(.95, -.35); cx.lineTo(.4, .45); cx.lineTo(-.15, -.35); cx.closePath(); cx.fillStyle = KRIST1; cx.fill(); cx.strokeStyle = OL; cx.lineWidth = .3; cx.stroke(); }
+      cx.restore(); };
+    // Arme: ferner Arm mit Handschuh, naher Arm mit übergroßem Energie-Handschuh
     const arm = (dx, ob, ell, hinten) => {
-      const ax = SX + dx, ay = SY + .7, u = ob * GRAD, f = (ob + ell) * GRAD;
+      const ax = SX + dx, ay = SY + .9, u = ob * GRAD, f = (ob + ell) * GRAD;
       const ex = ax + OA2 * Math.sin(u), ey = ay + OA2 * Math.cos(u), hx = ex + UA2 * Math.sin(f), hy = ey + UA2 * Math.cos(f);
-      gliedKette([ax, ay, ex, ey, hx, hy], [1.5, 1.18, .95], hinten ? jS : jH, hinten ? 0 : LICHT);
-      if (LINIEN) { cx.globalAlpha = hinten ? .45 : 1; neon([ax + .3, ay + .3, ex + .35, ey, hx - Math.sin(ob * GRAD + ell * GRAD) * .9, hy - Math.cos(ob * GRAD + ell * GRAD) * .9], hinten ? .25 : .3); if (!hinten) el(ex, ey, .5, .5, NEON, 0, .3); cx.globalAlpha = 1; }
       const w = Math.atan2(hy - ey, hx - ex);
-      cx.save(); cx.translate(hx, hy); cx.rotate(w);
-      cx.fillStyle = hinten ? 'rgba(30,120,130,.7)' : F.futter; cx.fillRect(-.5, -.85, .5, 1.7);
-      cx.beginPath(); cx.ellipse(.8, 0, 1.15, .92, 0, 0, 7); cx.fillStyle = handschuh ? (hinten ? '#141826' : handschuh) : hinten ? mischen(haut1, NACHT, .35) : vg(-1, 1, haut1, mischen(haut1, NACHT, .2)); cx.fill(); cx.strokeStyle = OL; cx.lineWidth = .7; cx.stroke();
+      gliedKette([ax, ay, ex, ey], [1.75, 1.35], hinten ? NAVY3 : NAVY2, hinten ? 0 : LICHT);
+      if (hinten) { gliedKette([ex, ey, hx, hy], [1.3, 1.05], NAVY3, 0); el(hx + Math.cos(w) * .5, hy + Math.sin(w) * .5, 1.15, 1.05, GOLD2, 0, .55); return; }
+      const L = UA2;
+      cx.save(); cx.translate(ex, ey); cx.rotate(w);
+      cx.beginPath(); cx.moveTo(-.4, -1.45); cx.lineTo(L * .7, -2.15); cx.quadraticCurveTo(L + 2.1, -2.3, L + 2.2, 0); cx.quadraticCurveTo(L + 2.1, 2.3, L * .7, 2.15); cx.lineTo(-.4, 1.45); cx.closePath();
+      cx.fillStyle = vg(-2.3, 2.3, NAVY, NAVY3); cx.fill(); cx.strokeStyle = OL; cx.lineWidth = .75; cx.stroke();
+      el(L * .3, -1.2, 1.3, .35, 'rgba(255,255,255,.22)', -.05, 0);
+      cx.strokeStyle = GOLD; cx.lineWidth = .6; cx.beginPath(); cx.moveTo(L * .3, -1.85); cx.lineTo(L * .3, 1.85); cx.moveTo(L * .98, -2.2); cx.lineTo(L * .98, 2.2); cx.stroke();
+      const pul = 1 + Math.sin(t / 10) * (ruhig ? 0 : .12), kern = feuer ? 'rgba(255,170,80,.9)' : stern ? 'rgba(160,240,255,.9)' : 'rgba(255,225,140,.85)';
+      cx.save(); cx.globalCompositeOperation = 'lighter'; const gk = cx.createRadialGradient(L * .64, 0, .1, L * .64, 0, 2.7 * pul); gk.addColorStop(0, kern); gk.addColorStop(1, 'rgba(255,200,100,0)'); cx.fillStyle = gk; cx.beginPath(); cx.arc(L * .64, 0, 2.7 * pul, 0, 7); cx.fill(); cx.restore();
+      cx.beginPath(); cx.moveTo(L * .64, -1.05); cx.lineTo(L * .64 + .75, 0); cx.lineTo(L * .64, 1.05); cx.lineTo(L * .64 - .75, 0); cx.closePath(); cx.fillStyle = feuer ? '#ffc07a' : KRIST0; cx.fill(); cx.strokeStyle = OL; cx.lineWidth = .35; cx.stroke();
+      el(L + 1.35, -1, .6, .48, GOLD, 0, .35); el(L + 1.55, .15, .6, .48, GOLD, 0, .35); el(L + 1.25, 1.25, .55, .42, GOLD, 0, .35);
       cx.restore();
-      if (!hinten && (feuer || wurf > 0)) { const g = cx.createRadialGradient(hx, hy, .3, hx, hy, 5); g.addColorStop(0, feuer ? 'rgba(255,190,100,.8)' : 'rgba(255,230,160,.6)'); g.addColorStop(1, 'rgba(255,160,60,0)'); cx.fillStyle = g; cx.beginPath(); cx.arc(hx, hy, 5, 0, 7); cx.fill(); }
+      if (feuer || wurf > 0) { const gx = hx + Math.cos(w) * 1.8, gy = hy + Math.sin(w) * 1.8, g = cx.createRadialGradient(gx, gy, .3, gx, gy, 5.5); g.addColorStop(0, feuer ? 'rgba(255,190,100,.85)' : 'rgba(255,235,170,.7)'); g.addColorStop(1, 'rgba(255,160,60,0)'); cx.fillStyle = g; cx.beginPath(); cx.arc(gx, gy, 5.5, 0, 7); cx.fill(); }
     };
-    const oberkoerper = (fn) => { cx.save(); cx.translate(HX, HY); cx.rotate(lean); cx.translate(-HX, -HY); fn(); cx.restore(); };
     // Sternform: leichte blaue Aura (Flammenzungen hinter dem Körper) – dezent, die Figur bleibt gut erkennbar
     if (stern && !ruhig) { cx.save(); cx.globalCompositeOperation = 'lighter';
       for (let i = 0; i < 6; i++) { const ph2 = ((t * .9 + i * 11) % 40) / 40, ax = -4 + i * 1.8 + Math.sin(t / 7 + i) * .8, ay = HY + 1 - ph2 * 20;
         cx.globalAlpha = Math.sin(ph2 * Math.PI) * .3; cx.fillStyle = i % 2 ? '#7fd8ff' : '#4a8cff';
         cx.beginPath(); cx.moveTo(ax - 1.4, ay + 3); cx.quadraticCurveTo(ax - 1, ay - 1, ax, ay - 3.5); cx.quadraticCurveTo(ax + 1, ay - 1, ax + 1.4, ay + 3); cx.closePath(); cx.fill(); }
       cx.restore(); cx.globalAlpha = 1; }
-    // Hinten: Schal, fernes Bein, ferner Arm, Zopf
-    oberkoerper(() => {
-    // Schal-Enden: lang, weich, mit Faltenlinie
-    const schal = (oy, laenge, dicke, ph) => {
-      const w1 = Math.sin(t / 9 + ph) * 1.4 * wellen * (.4 + schalWind), w2 = Math.sin(t / 9 + ph + 1.5) * 2.1 * wellen * (.4 + schalWind);
-      const hebt = schalWind * 5.5, haengt = (1 - Math.min(1, schalWind)) * 8.5;
-      const ax = SX - 1.6, ay = SY - .5 + oy, mx = ax - laenge * .5, my = ay + haengt * .5 - hebt * .5 + w1, ex = ax - laenge * (.5 + schalWind * .5), ey = ay + haengt - hebt + w2;
-      cx.beginPath(); cx.moveTo(ax, ay - dicke * .5); cx.quadraticCurveTo(mx, my - dicke * .5, ex, ey - dicke * .25); cx.lineTo(ex - .2, ey + dicke * .35); cx.quadraticCurveTo(mx, my + dicke * .55, ax, ay + dicke * .55); cx.closePath();
-      cx.fillStyle = vg(ay - 3, ay + 8, F.schal[0], F.schal[1]); cx.fill(); cx.strokeStyle = OL; cx.lineWidth = .8; cx.stroke();
-      cx.strokeStyle = 'rgba(0,40,50,.35)'; cx.lineWidth = .35; cx.beginPath(); cx.moveTo(ax - .5, ay + .1); cx.quadraticCurveTo(mx, my + .1, ex + .5, ey + .1); cx.stroke();
-      // Fransen
-      cx.strokeStyle = F.schal[1]; cx.lineWidth = .3; for (let i = 0; i < 3; i++) { cx.beginPath(); cx.moveTo(ex - .1, ey - dicke * .2 + i * dicke * .25); cx.lineTo(ex - 1, ey - dicke * .2 + i * dicke * .25 + w2 * .1); cx.stroke(); }
-      if (F.schalStreif) { cx.strokeStyle = F.schalStreif; cx.lineWidth = .6; cx.beginPath(); cx.moveTo(ex + 1.4, ey - dicke * .2); cx.lineTo(ex + 1.2, ey + dicke * .3); cx.stroke(); }
-    };
-    // Sternform: der Schal wird zu einem langen goldenen Kometenschweif mit Funken
-    if (stern) { schal(.3, 15, 2.1, 0); schal(-.5, 11.5, 1.8, 2.2);
-      for (let i = 0; i < 4; i++) { const k = ((t * .6 + i * 9) % 36) / 36, sx2 = SX - 4 - k * 16 - schalWind * 4, sy2 = SY + 2 + Math.sin(t / 7 + i) * 2 + (1 - schalWind) * k * 6;
-        cx.globalAlpha = 1 - k; funkeForm(sx2, sy2, .9 * (1 - k * .5), '#fff3b0'); } cx.globalAlpha = 1; }
-    else { schal(.3, 10, 1.9, 0); schal(-.5, 7.6, 1.6, 2.2); }
-    });
+    orbit(false);
+    // Hinten: Umhang, fernes Bein, ferner Arm mit Schulter, Zopf
+    oberkoerper(umhang);
     zeichneBein(bF, q.fB, -.4, true);
     oberkoerper(() => {
-      arm(-1, q.uB, q.eB, true);
-    if (F.zopf) { const zs = Math.sin(t / 11) * .5 * wellen + schalWind * 1.3; strich([KX - 2.9, KY + .6, KX - 4.2 - zs * .4, KY + 3.2, KX - 4.6 - zs, KY + 5.8], 1.5, stern ? '#5aa8ff' : farbe(F.haar[1]), true); el(KX - 4 - zs, KY + 6, .65, .65, F.futter, 0, .35); }
+      schulter(-1.2, q.uB, false, true);
+      arm(-1.2, q.uB, q.eB, true);
+      if (F.zopf) { const zs = Math.sin(t / 11) * .5 * wellen + schalWind * 1.3; strich([KX - 3.4, KY + .6, KX - 4.8 - zs * .4, KY + 3.4, KX - 5.2 - zs, KY + 6.2], 1.6, stern ? '#5aa8ff' : farbe(F.haar[1]), true); el(KX - 4.6 - zs, KY + 6.4, .7, .7, GOLD, 0, .35); }
     });
-    // Mantel (mit dem Oberkörper geneigt)
-    const wehen = schaukel * .5 + (air ? (faellt ? -.9 : .7) : 0);
+    // Brustpanzer: breit und heldenhaft, V-Platte mit Goldrand, Energienähte, Gürtel und Hüftplatten
+    const wehen = schaukel * .4;
     oberkoerper(() => {
-    const mantel = () => { cx.beginPath();
-      cx.moveTo(SX - 2.7, SY - .3); cx.quadraticCurveTo(SX - 3.3, SY + 4, HX - 2.5, HY - 1.4);
-      cx.quadraticCurveTo(HX - 3.6 - wehen * ST, HY + 2.2 * ST, HX - 4 - wehen * ST, HY + 3.6 * ST);
-      cx.quadraticCurveTo(HX - .2, HY + 4.3 * ST, HX + 3.7, HY + 3.2 * ST);
-      cx.quadraticCurveTo(HX + 3.2, HY + 1.2, HX + 2.4, HY - 1.4);
-      cx.quadraticCurveTo(SX + 3.5, SY + 4, SX + 2.7, SY - .3);
-      cx.quadraticCurveTo(SX, SY - 1.5, SX - 2.7, SY - .3); cx.closePath(); };
-    mantel(); cx.fillStyle = vg(SY - 1, HY + 4, jH, jD); cx.fill(); cx.strokeStyle = OL; cx.lineWidth = .85; cx.stroke();
-    cx.save(); mantel(); cx.clip();
-    // Schatten auf der Rückseite, Licht vorn
-    let g = cx.createLinearGradient(SX - 3.5, 0, SX + 3.5, 0); g.addColorStop(0, 'rgba(4,6,20,.45)'); g.addColorStop(.45, 'rgba(4,6,20,0)'); g.addColorStop(.85, 'rgba(190,220,255,0)'); g.addColorStop(1, 'rgba(190,220,255,.22)');
-    cx.fillStyle = g; cx.fillRect(SX - 5, SY - 2, 11, 18);
-    // Sternform: Sternenhimmel im Mantel (funkelnde Punkte)
-    if (stern) for (let i = 0; i < 9; i++) { const px = SX - 2.6 + rnd2(i, 1) * 6, py = SY + 1 + rnd2(i, 2) * 10, a = .4 + .6 * Math.abs(Math.sin(t / 12 + i * 1.7));
-      cx.fillStyle = `rgba(255,246,200,${a})`; cx.beginPath(); cx.arc(px, py, .28 + (i % 3 === 0 ? .18 : 0), 0, 7); cx.fill(); }
-    // Knopfleiste und Falten
-    if (LINIEN) {   // Lichtnähte: Brust-V, Mittelnaht, Seitennaht und Paneele
-      neon([SX - 2.2, SY + .4, SX + .9, SY + 3.6, SX + 2.6, SY + .3]); neon([SX + .9, SY + 3.6, HX + 1.1, HY - 1.4], .26); neon([SX - 2.7, SY + 2, HX - 2.3, HY - 1.2], .22);
-      cx.strokeStyle = 'rgba(70,80,110,.45)'; cx.lineWidth = .25; cx.beginPath(); cx.moveTo(SX - 1.6, SY + 5.2); cx.lineTo(HX + 2.2, HY - 2.4); cx.stroke();
-    } else {
-    cx.strokeStyle = 'rgba(4,6,20,.5)'; cx.lineWidth = .35; cx.beginPath(); cx.moveTo(SX + 1.4, SY + .8); cx.quadraticCurveTo(HX + 1.7, HY - 3, HX + 1.9, HY + 3.6); cx.stroke();
-    for (const by of [SY + 2.6, SY + 4.8]) el(SX + 1.75, by, .28, .28, '#d9b860', 0, 0); }
-    if (!LINIEN) { cx.beginPath(); cx.moveTo(HX - 1.6 - wehen * .5, HY + .6); cx.quadraticCurveTo(HX - 2, HY + 2.4, HX - 2.4 - wehen, HY + 3.8); cx.moveTo(HX + .6, HY + .8); cx.lineTo(HX + .4, HY + 3.8); cx.stroke(); }
-    cx.restore();
-    // Gürtel mit goldener Schnalle
-    cx.strokeStyle = 'rgba(8,10,30,.75)'; cx.lineWidth = .8; cx.beginPath(); cx.moveTo(HX - 2.6, HY - 1.3); cx.quadraticCurveTo(HX, HY - .7, HX + 2.5, HY - 1.4); cx.stroke();
-    cx.strokeStyle = F.saum; cx.lineWidth = .3; cx.stroke();
-    if (LINIEN) { neon([HX - 2.6, HY - 1.3, HX, HY - .75, HX + 2.5, HY - 1.4], .42); }
-    else { cx.fillStyle = '#e8c35a'; cx.fillRect(HX + 1.3, HY - 1.75, .9, .8); cx.strokeStyle = OL; cx.lineWidth = .5; cx.strokeRect(HX + 1.3, HY - 1.75, .9, .8); }
-    // Saum in Türkis
-    cx.strokeStyle = F.saum; cx.globalAlpha = .7; cx.lineWidth = .4; cx.beginPath(); cx.moveTo(HX - 3.7 - wehen * ST, HY + 3.4 * ST); cx.quadraticCurveTo(HX - .2, HY + 4 * ST, HX + 3.5, HY + 3 * ST); cx.stroke(); cx.globalAlpha = 1;
+      const brust = () => { cx.beginPath();
+        cx.moveTo(SX - 3.4, SY - .6); cx.quadraticCurveTo(SX - 4, SY + 3.6, HX - 2.4, HY - 1.6); cx.lineTo(HX - 2.7, HY + 1.3);
+        cx.lineTo(HX + 2.9, HY + 1.1); cx.lineTo(HX + 2.5, HY - 1.6); cx.quadraticCurveTo(SX + 4.3, SY + 3.2, SX + 3.5, SY - .6);
+        cx.quadraticCurveTo(SX, SY - 2, SX - 3.4, SY - .6); cx.closePath(); };
+      brust(); cx.fillStyle = vg(SY - 1, HY + 1.5, NAVY, NAVY2); cx.fill(); cx.strokeStyle = OL; cx.lineWidth = .9; cx.stroke();
+      cx.save(); brust(); cx.clip();
+      let g = cx.createLinearGradient(SX - 4, 0, SX + 4, 0); g.addColorStop(0, 'rgba(2,4,18,.5)'); g.addColorStop(.45, 'rgba(2,4,18,0)'); g.addColorStop(.85, 'rgba(170,200,255,0)'); g.addColorStop(1, 'rgba(170,200,255,.25)');
+      cx.fillStyle = g; cx.fillRect(SX - 6, SY - 3, 13, 18);
+      if (stern) for (let i = 0; i < 9; i++) { const px = SX - 3 + rnd2(i, 1) * 7, py = SY + 1 + rnd2(i, 2) * 8, a = .4 + .6 * Math.abs(Math.sin(t / 12 + i * 1.7));
+        cx.fillStyle = `rgba(255,246,200,${a})`; cx.beginPath(); cx.arc(px, py, .28 + (i % 3 === 0 ? .18 : 0), 0, 7); cx.fill(); }
+      cx.beginPath(); cx.moveTo(SX - 2.6, SY + .1); cx.quadraticCurveTo(SX - 1.4, SY + 4.2, SX + 1.2, SY + 5.4); cx.quadraticCurveTo(SX + 3, SY + 3.6, SX + 3.3, SY + .1); cx.quadraticCurveTo(SX + .4, SY - .9, SX - 2.6, SY + .1); cx.closePath();
+      cx.fillStyle = vg(SY - 1, SY + 5.4, mischen(NAVY, '#ffffff', .12), NAVY); cx.fill(); cx.strokeStyle = GOLD; cx.lineWidth = .5; cx.stroke();
+      cx.restore();
+      energie([SX - 3.1, SY + 1.6, HX - 2.1, HY - 1.6]); energie([SX + 1.2, SY + 5.4, HX + 1, HY - 1.6], .28);
+      // Gürtel mit Platte, Hüftplatten
+      cx.fillStyle = vg(HY - 2, HY - .4, GOLD, GOLD2); cx.beginPath(); cx.moveTo(HX - 2.7, HY - 1.9); cx.lineTo(HX + 2.7, HY - 2); cx.lineTo(HX + 2.75, HY - .9); cx.lineTo(HX - 2.75, HY - .8); cx.closePath(); cx.fill(); cx.strokeStyle = OL; cx.lineWidth = .5; cx.stroke();
+      for (const [px, pw] of [[-2.6 - wehen, 2.4], [.2, 2.6]]) { cx.beginPath(); cx.moveTo(HX + px, HY - .9); cx.lineTo(HX + px + pw, HY - .9); cx.lineTo(HX + px + pw - .4, HY + 1.8); cx.lineTo(HX + px + .3, HY + 1.5); cx.closePath(); cx.fillStyle = vg(HY - 1, HY + 1.8, NAVY, NAVY2); cx.fill(); cx.strokeStyle = OL; cx.lineWidth = .5; cx.stroke(); cx.strokeStyle = GOLD; cx.lineWidth = .3; cx.beginPath(); cx.moveTo(HX + px + .35, HY + 1.4); cx.lineTo(HX + px + pw - .45, HY + 1.7); cx.stroke(); }
     });
-    // Nahes Bein über dem Mantelsaum
+    // Nahes Bein
     zeichneBein(bN, q.fF, .4, false);
-    // Kopf, Schal, naher Arm, Funke (mit dem Oberkörper geneigt; der Kopf gleicht die Neigung teilweise aus)
+    // Kopf (größer), Kragen, naher Arm mit Schulterpanzer, Brust-Emblem
     oberkoerper(() => {
     const nick = (q.head - q.lean * .55) * GRAD + (imZyklus ? Math.sin(phase2) * .02 : 0);
-    cx.save(); cx.translate(KX, KY); cx.rotate(nick); cx.scale(1.22, 1.22);   // Kopf etwas größer – passend zum Spielstil
+    cx.save(); cx.translate(KX, KY); cx.rotate(nick); cx.scale(1.42, 1.42);
     // 4.0-p64: ohne Kapuze – menschlicher Kopf mit Haaren; beim Stern stehen die Haare leuchtend blau nach oben
     const haarA = stern ? '#b8f4ff' : mischen(F.haar[0], '#ffffff', .05), haarB = stern ? '#2f7dff' : farbe(F.haar[1]);
     const flackern = stern ? Math.sin(t / 3) * .25 : 0;
@@ -19097,19 +19109,19 @@ setLang();menuSignature='';updateInterface();
     if (blinzel > 0) { cx.strokeStyle = '#2a1a22'; cx.lineWidth = .4; cx.beginPath(); cx.moveTo(1.7, -.4); cx.quadraticCurveTo(2.2, -.1, 2.75, -.4); cx.stroke(); }
     else {
       cx.fillStyle = '#ffffff'; cx.beginPath(); cx.moveTo(1.65, -.4); cx.quadraticCurveTo(2.2, -1.05, 2.8, -.55); cx.quadraticCurveTo(2.3, .2, 1.65, -.4); cx.fill();
-      cx.fillStyle = stern ? '#40e8ff' : F.auge || '#1c6a8a'; cx.beginPath(); cx.arc(2.38, -.45, .42, 0, 7); cx.fill();
+      cx.fillStyle = stern ? '#40e8ff' : '#ffc83a'; cx.beginPath(); cx.arc(2.38, -.45, .44, 0, 7); cx.fill();
       cx.fillStyle = '#0e1426'; cx.beginPath(); cx.arc(2.45, -.45, .22, 0, 7); cx.fill(); el(2.55, -.65, .12, .12, '#ffffff', 0, 0);
       cx.strokeStyle = '#1a1020'; cx.lineWidth = .35; cx.beginPath(); cx.moveTo(1.6, -.45); cx.quadraticCurveTo(2.2, -1.1, 2.85, -.6); cx.stroke();
-      if (stern) { cx.save(); cx.globalCompositeOperation = 'lighter'; el(2.4, -.45, .9, .7, 'rgba(80,220,255,.35)', 0, 0); cx.restore(); }
+      cx.save(); cx.globalCompositeOperation = 'lighter'; el(2.45, -.45, 1.05, .8, stern ? 'rgba(80,220,255,.45)' : 'rgba(255,200,80,.4)', 0, 0); cx.restore();   // leuchtende Augen
     }
-    cx.strokeStyle = mischen(F.haar[1], '#000000', .3); cx.lineWidth = .42; cx.beginPath(); cx.moveTo(1.55, -1.35); cx.quadraticCurveTo(2.2, -1.75, 2.95, -1.35); cx.stroke();
-    cx.strokeStyle = 'rgba(120,50,50,.7)'; cx.lineWidth = .28; cx.beginPath(); cx.moveTo(2.7, 1.55); cx.lineTo(3.1, 1.5); cx.stroke();
+    cx.strokeStyle = mischen(F.haar[1], '#000000', .3); cx.lineWidth = .5; cx.beginPath(); cx.moveTo(1.45, -1.7); cx.quadraticCurveTo(2.2, -1.65, 3, -1.1); cx.stroke();   // entschlossene Braue
+    cx.strokeStyle = 'rgba(120,50,50,.7)'; cx.lineWidth = .28; cx.beginPath(); cx.moveTo(2.55, 1.6); cx.quadraticCurveTo(2.85, 1.7, 3.1, 1.45); cx.stroke();   // selbstbewusstes Lächeln
     el(1.75, .85, .75, .42, F.wange, 0, 0);
     // Haare vorn und oben – im Normalzustand verwuschelt, beim Stern hochstehende Stacheln (Verwandlung)
     const bueschel = stern
       ? [[-2.4, -2.2, -5.4, -5.6 + flackern, 1.3], [-1.2, -3.3, -2.8, -8.6 - flackern, 1.5], [.4, -3.7, .2, -9.6 + flackern, 1.5], [1.9, -3.4, 2.9, -8.4 - flackern, 1.4], [2.9, -2.4, 4.8, -5.6 + flackern, 1.1]]
-      : F.strubbel ? [[-2.3, -2.5, -4, -4.3, 1.2], [-.8, -3.5, -1.3, -5.6, 1.3], [.9, -3.6, 1.6, -5.8, 1.3], [2.4, -2.9, 3.9, -3.6, 1.1]]
-      : [[-2.2, -2.6, -3.4, -3.6, 1.2], [-.6, -3.6, -.9, -4.6, 1.4], [1.2, -3.5, 1.9, -4.3, 1.4], [2.6, -2.6, 3.6, -2.4, 1]];
+      : F.strubbel ? [[-2.3, -2.5, -4.2, -3.8, 1.2], [-.8, -3.5, -2, -4.6, 1.3], [2.4, -2.9, 3.9, -3.2, 1.1]]
+      : [[-2.2, -2.6, -3.6, -3.3, 1.2], [-.6, -3.6, -1.6, -4.2, 1.4], [2.6, -2.6, 3.6, -2.4, 1]];
     if (stern) { cx.save(); cx.globalCompositeOperation = 'lighter'; const g2 = cx.createRadialGradient(.4, -4.5, .5, .4, -4.5, 6.5); g2.addColorStop(0, 'rgba(90,200,255,.45)'); g2.addColorStop(1, 'rgba(60,140,255,0)'); cx.fillStyle = g2; cx.beginPath(); cx.arc(.4, -4.5, 6.5, 0, 7); cx.fill(); cx.restore(); }
     // Haarkappe mit wenigen breiten Büscheln, Pony über der Stirn
     cx.beginPath(); cx.moveTo(-2.7, .2); cx.lineTo(-2.95, -1.5);
@@ -19121,25 +19133,42 @@ setLang();menuSignature='';updateInterface();
     cx.strokeStyle = stern ? 'rgba(20,60,160,.45)' : 'rgba(40,30,70,.3)'; cx.lineWidth = .25; cx.beginPath(); cx.moveTo(-1.6, -1); cx.quadraticCurveTo(-.6, -2.8, 1, -3.1); cx.stroke();
     // Glanz im Haar
     el(.9, -2.9, 1, .32, stern ? 'rgba(255,255,255,.6)' : 'rgba(255,255,255,.45)', -.25, 0);
+    // Kristall-Sternkrone: Goldreif mit fünf Kristallzacken, der mittlere als Stern – Erkennungszeichen der Figur
     if (K.hut && K.hut !== 'keiner') { cx.save(); cx.translate(.3, -1.6); cx.scale(.42, .42); hut(K.hut, F); cx.restore(); }
+    else {
+      const lodern = stern ? 1.35 + Math.sin(t / 5) * .08 : 1;
+      cx.save(); cx.globalCompositeOperation = 'lighter'; const gc = cx.createRadialGradient(.6, -4.8, .3, .6, -4.8, 4.6 * lodern); gc.addColorStop(0, stern ? 'rgba(150,230,255,.55)' : 'rgba(170,215,255,.4)'); gc.addColorStop(1, 'rgba(120,180,255,0)'); cx.fillStyle = gc; cx.beginPath(); cx.arc(.6, -4.8, 4.6 * lodern, 0, 7); cx.fill(); cx.restore();
+      const zacken = [[-2.2, -2.9, -3, -4.6, .55], [-1, -3.4, -1.4, -5.4, .65], [.6, -3.6, .6, -6.5, .85], [2.1, -3.4, 2.6, -5.3, .65], [3.1, -2.9, 3.9, -4.4, .5]];
+      for (const [bx, by, sx2, sy2, br] of zacken) { const sy3 = by + (sy2 - by) * lodern;
+        cx.beginPath(); cx.moveTo(bx - br, by); cx.lineTo(bx + (sx2 - bx) * .5 - br * .9, by + (sy3 - by) * .55); cx.lineTo(sx2, sy3); cx.lineTo(bx + (sx2 - bx) * .5 + br * .9, by + (sy3 - by) * .55); cx.lineTo(bx + br, by); cx.closePath();
+        cx.fillStyle = vg(sy3, by, KRIST0, KRIST1); cx.fill(); cx.strokeStyle = OL; cx.lineWidth = .4; cx.stroke();
+        cx.strokeStyle = 'rgba(255,255,255,.8)'; cx.lineWidth = .18; cx.beginPath(); cx.moveTo(bx - br * .3, by - .2); cx.lineTo(sx2 - .1, sy3 + .5); cx.stroke(); }
+      cx.beginPath(); cx.moveTo(-2.9, -2.4); cx.quadraticCurveTo(.6, -4.1, 3.6, -2.5); cx.lineTo(3.4, -1.85); cx.quadraticCurveTo(.6, -3.3, -2.7, -1.75); cx.closePath();
+      cx.fillStyle = vg(-3.6, -1.8, GOLD, GOLD2); cx.fill(); cx.strokeStyle = OL; cx.lineWidth = .45; cx.stroke();
+      el(.6, -3.05, .45, .4, stern ? '#aef0ff' : '#ff6a8a', 0, .25);
+      funkeForm(.6, -3.6 + (-6.5 + 3.6) * lodern - .3, stern ? 1.25 : 1, stern ? '#ffffff' : '#fff6c8');
+    }
     cx.restore();
-    // Schal um den Hals (Knoten vorn)
-    cx.beginPath(); cx.ellipse(SX + .3, SY - .4, 3.4, 1.6, -.08, 0, 7); cx.fillStyle = vg(SY - 2, SY + 1.2, F.schal[0], F.schal[1]); cx.fill(); cx.strokeStyle = OL; cx.lineWidth = .8; cx.stroke();
-    el(SX + 2.2, SY + .2, .9, .8, F.schal[1], 0, .35);
+    // Goldener Kragen
+    cx.beginPath(); cx.ellipse(SX + .4, SY - .5, 3, 1.25, -.08, Math.PI * .95, Math.PI * 2.05); cx.lineTo(SX + 2.6, SY + .3); cx.quadraticCurveTo(SX + .4, SY + 1, SX - 2.4, SY + .2); cx.closePath();
+    cx.fillStyle = vg(SY - 1.8, SY + 1, GOLD, GOLD2); cx.fill(); cx.strokeStyle = OL; cx.lineWidth = .55; cx.stroke();
+    // Naher Arm mit Energie-Handschuh und großem Schulterpanzer
     arm(.9, q.uF, q.eF, false);
-    if (LINIEN) { cx.save(); cx.translate(SX + .9, SY + .8); cx.rotate(q.uF * GRAD * .35); cx.beginPath(); cx.ellipse(0, 0, 1.7, 1.25, 0, Math.PI, 0); cx.closePath(); cx.fillStyle = vg(-1.3, .2, '#ffffff', '#a9b4d0'); cx.fill(); cx.strokeStyle = OL; cx.lineWidth = .55; cx.stroke(); cx.restore(); }   // Schulterplatte
-    // Traumfunke vor der Brust: warmes Licht, das auf Mantel und Gesicht fällt
-    const fx0 = SX + 1.7, fy0 = SY + 3.3 + schaukel * .25, puls = ruhig ? 1 : 1 + Math.sin(t / 16) * .06;
+    schulter(.9, q.uF, true, false);
+    // Brust-Emblem: uralter kosmischer Stern, im Kern der Traumfunke
+    const fx0 = SX + 2.7, fy0 = SY + 2.6 + schaukel * .2, puls = ruhig ? 1 : 1 + Math.sin(t / 16) * .06;
     const gr = (nm ? 8 + 8 * licht : 7) * (feuer ? 1.15 : 1);
     cx.save(); cx.globalCompositeOperation = 'lighter';
     const gg = cx.createRadialGradient(fx0, fy0, .3, fx0, fy0, gr);
-    gg.addColorStop(0, feuer ? `rgba(255,160,70,${.5 * hell + .08})` : `rgba(255,220,140,${.5 * hell + .08})`); gg.addColorStop(.4, feuer ? `rgba(255,120,40,${.16 * hell})` : `rgba(255,200,110,${.16 * hell})`); gg.addColorStop(1, 'rgba(255,200,110,0)');
+    gg.addColorStop(0, feuer ? `rgba(255,160,70,${.5 * hell + .08})` : stern ? `rgba(170,240,255,${.5 * hell + .1})` : `rgba(255,220,140,${.5 * hell + .08})`); gg.addColorStop(1, 'rgba(255,200,110,0)');
     cx.fillStyle = gg; cx.beginPath(); cx.arc(fx0, fy0, gr, 0, 7); cx.fill(); cx.restore();
-    cx.strokeStyle = 'rgba(20,16,10,.6)'; cx.lineWidth = .25; cx.beginPath(); cx.moveTo(SX + 1.2, SY + .6); cx.lineTo(fx0, fy0 - 1.2); cx.stroke();
-    if (LINIEN) { cx.strokeStyle = OL; cx.lineWidth = .9; cx.beginPath(); cx.arc(fx0, fy0, 2.05, 0, 7); cx.stroke(); neon([fx0 + 2.05, fy0, ...Array.from({ length: 24 }, (_, i) => [fx0 + Math.cos((i + 1) / 24 * Math.PI * 2) * 2.05, fy0 + Math.sin((i + 1) / 24 * Math.PI * 2) * 2.05]).flat()], .32); }   // Brust-Emblem
-    funkeForm(fx0, fy0, 1.45 * puls, funkeKern);
-    el(fx0, fy0, .42, .42, '#fffbe8', 0, 0);
+    cx.beginPath(); for (let k = 0; k < 16; k++) { const a2 = k / 16 * Math.PI * 2 - Math.PI / 2, r2 = k % 4 === 0 ? 2.5 : k % 2 === 0 ? 1.7 : 1.1; cx.lineTo(fx0 + Math.cos(a2) * r2, fy0 + Math.sin(a2) * r2); } cx.closePath();
+    cx.fillStyle = vg(fy0 - 3, fy0 + 3, GOLD, GOLD2); cx.fill(); cx.strokeStyle = OL; cx.lineWidth = .5; cx.stroke();
+    cx.beginPath(); cx.arc(fx0, fy0, 1, 0, 7); cx.fillStyle = NAVY3; cx.fill(); cx.strokeStyle = GOLD2; cx.lineWidth = .3; cx.stroke();
+    funkeForm(fx0, fy0, .9 * puls, funkeKern);
+    el(fx0, fy0, .35, .35, '#fffbe8', 0, 0);
     });
+    orbit(true);
     // Verwandlung beim Stern: goldene Funken wirbeln spiralförmig von den Füßen bis über den Kopf
     if (o.morphStern) { const k = 1 - o.mp;
       for (let i = 0; i < 14; i++) { const h = ((i / 14 + k * 1.4) % 1), w = h * Math.PI * 6 + i, r = 6.5 - h * 2;
