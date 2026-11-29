@@ -8066,7 +8066,7 @@ setLang();menuSignature='';updateInterface();
     return;
   }
   window.__traumsprungDreamGateInstalled=true;
-  const VERSION='1.0 (Build 103)';
+  const VERSION='1.0 (Build 104)';
   const KEY_TIME='traumsprung-playtime-v1';
   const KEY_NAME='traumsprung-menu-nickname-v1';
   const KEY_DREAM='traumsprung-menu-realm-v1';
@@ -18965,20 +18965,30 @@ setLang();menuSignature='';updateInterface();
     const phase2 = AN.ph / 8 * Math.PI * 4;   // zweimal pro Zyklus (für Wippen von Saum und Funke)
     const schaukel = imZyklus ? Math.sin(phase2) * AN.lw : 0;
     // 4.0-p63: Farben wie die Spielwelt – kräftig und leuchtend (Nachtblau, Türkis, Gold), nicht mehr gedämpft
-    const jH = farbe(F.gewand[0]), jD = farbe(F.gewand[1]), jS = farbe(F.gewand2 ? F.gewand2[1] : F.gewand[1]);
-    const hoseH = mischen(F.hose[0], '#101430', .1), hoseD = mischen(F.hose[1], '#05060f', .2);   // Hose deutlich dunkler als der Mantel
+    // 4.0-p65: futuristischer Anzug (Standard): silberweiße Hightech-Jacke, Graphit-Hose, Handschuhe und Stiefel,
+    // leuchtende türkise Lichtlinien. Farben aus dem Kleiderschrank und die Sternform behalten ihre eigenen Farben.
+    const FUT = !stern && !(K.farbe && K.farbe !== 'standard' && HAUT[K.farbe]) && K.farbe !== 'regenbogen';
+    const LINIEN = FUT || stern, NEON = stern ? '#ffd24a' : '#5ff2e2', SCHEIN = stern ? 'rgba(255,210,74,.3)' : 'rgba(95,242,226,.28)';
+    const jH = FUT ? '#f2f5fc' : farbe(F.gewand[0]), jD = FUT ? '#8f9cbd' : farbe(F.gewand[1]), jS = FUT ? '#5c6684' : farbe(F.gewand2 ? F.gewand2[1] : F.gewand[1]);
+    const hoseH = FUT ? '#323a52' : mischen(F.hose[0], '#101430', .1), hoseD = FUT ? '#1b2030' : mischen(F.hose[1], '#05060f', .2);   // Hose deutlich dunkler als der Mantel
+    const handschuh = LINIEN ? (stern ? '#1a2050' : '#262c40') : null, ST = LINIEN ? .5 : 1;
+    // Leuchtlinie (Lichtnaht) mit weichem Schein
+    const neon = (pts, breite = .32) => { cx.save(); cx.lineCap = 'round'; cx.lineJoin = 'round'; cx.beginPath(); cx.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) cx.lineTo(pts[i], pts[i + 1]);
+      cx.globalCompositeOperation = 'lighter'; cx.strokeStyle = SCHEIN; cx.lineWidth = breite * 3.2; cx.stroke(); cx.globalCompositeOperation = 'source-over'; cx.strokeStyle = NEON; cx.lineWidth = breite; cx.stroke(); cx.restore(); };
     const kapH = farbe(F.kapuze[0]), kapD = farbe(F.kapuze[1]);
-    const stH = farbe(F.stiefel[0]), stD = farbe(F.stiefel[1]);
+    const stH = FUT ? '#2c3348' : farbe(F.stiefel[0]), stD = FUT ? '#121620' : farbe(F.stiefel[1]);
     const haut0 = F.haut[0], haut1 = F.haut[1], LICHT = 'rgba(200,225,255,.28)';
     const zeichneBein = (b, fuss, bx, hinten) => {
       const [kx, ky, fx, fy] = b, hx0 = HX + bx;
       gliedKette([hx0, HY, hx0 + kx, HY + ky, hx0 + fx, HY + fy - 1.6], [1.85, 1.35, 1.1], hinten ? hoseD : hoseH, hinten ? 0 : LICHT);
       if (!hinten) el(hx0 + kx + .3, HY + ky, .5, .35, 'rgba(255,255,255,.12)', 0, 0);   // Kniefalte
+      if (LINIEN && !hinten) { neon([hx0 + .7, HY + .6, hx0 + kx + .55, HY + ky, hx0 + fx + .45, HY + fy - 2.6]); el(hx0 + kx + .2, HY + ky, .55, .55, NEON, 0, .3); }
+      if (LINIEN && hinten) { cx.globalAlpha = .45; neon([hx0 + .7, HY + .6, hx0 + kx + .55, HY + ky, hx0 + fx + .45, HY + fy - 2.6], .25); cx.globalAlpha = 1; }
       cx.save(); cx.translate(hx0 + fx, HY + fy); cx.rotate(-fuss * GRAD);
       cx.beginPath(); cx.moveTo(-1.2, -2.6); cx.lineTo(-1.35, -.4); cx.quadraticCurveTo(-1.3, 0, -.8, 0); cx.lineTo(2.5, 0); cx.quadraticCurveTo(3, -.2, 2.7, -1); cx.quadraticCurveTo(1.6, -1.6, .9, -1.7); cx.lineTo(.9, -2.6); cx.closePath();
       cx.fillStyle = hinten ? stD : vg(-2.6, 0, stH, stD); cx.fill(); cx.strokeStyle = OL; cx.lineWidth = .8; cx.stroke();
       cx.fillStyle = hinten ? 'rgba(40,160,160,.5)' : F.futter; cx.fillRect(-1.25, -2.75, 2.2, .45);
-      cx.fillStyle = hinten ? 'rgba(200,220,230,.35)' : 'rgba(225,240,245,.8)'; cx.fillRect(-1.2, -.35, 4, .35);
+      cx.fillStyle = LINIEN ? (hinten ? SCHEIN : NEON) : hinten ? 'rgba(200,220,230,.35)' : 'rgba(225,240,245,.8)'; cx.fillRect(-1.2, -.35, 4, .35);
       if (P.boots) { cx.fillStyle = 'rgba(220,255,250,.9)'; cx.beginPath(); cx.moveTo(-1.2, -2.2); cx.quadraticCurveTo(-4, -4.8, -4.4, -2); cx.quadraticCurveTo(-3, -2.2, -1.2, -1.4); cx.fill(); }
       cx.restore();
     };
@@ -18986,10 +18996,11 @@ setLang();menuSignature='';updateInterface();
       const ax = SX + dx, ay = SY + .7, u = ob * GRAD, f = (ob + ell) * GRAD;
       const ex = ax + OA2 * Math.sin(u), ey = ay + OA2 * Math.cos(u), hx = ex + UA2 * Math.sin(f), hy = ey + UA2 * Math.cos(f);
       gliedKette([ax, ay, ex, ey, hx, hy], [1.5, 1.18, .95], hinten ? jS : jH, hinten ? 0 : LICHT);
+      if (LINIEN) { cx.globalAlpha = hinten ? .45 : 1; neon([ax + .3, ay + .3, ex + .35, ey, hx - Math.sin(ob * GRAD + ell * GRAD) * .9, hy - Math.cos(ob * GRAD + ell * GRAD) * .9], hinten ? .25 : .3); if (!hinten) el(ex, ey, .5, .5, NEON, 0, .3); cx.globalAlpha = 1; }
       const w = Math.atan2(hy - ey, hx - ex);
       cx.save(); cx.translate(hx, hy); cx.rotate(w);
       cx.fillStyle = hinten ? 'rgba(30,120,130,.7)' : F.futter; cx.fillRect(-.5, -.85, .5, 1.7);
-      cx.beginPath(); cx.ellipse(.8, 0, 1.15, .92, 0, 0, 7); cx.fillStyle = hinten ? mischen(haut1, NACHT, .35) : vg(-1, 1, haut1, mischen(haut1, NACHT, .2)); cx.fill(); cx.strokeStyle = OL; cx.lineWidth = .7; cx.stroke();
+      cx.beginPath(); cx.ellipse(.8, 0, 1.15, .92, 0, 0, 7); cx.fillStyle = handschuh ? (hinten ? '#141826' : handschuh) : hinten ? mischen(haut1, NACHT, .35) : vg(-1, 1, haut1, mischen(haut1, NACHT, .2)); cx.fill(); cx.strokeStyle = OL; cx.lineWidth = .7; cx.stroke();
       cx.restore();
       if (!hinten && (feuer || wurf > 0)) { const g = cx.createRadialGradient(hx, hy, .3, hx, hy, 5); g.addColorStop(0, feuer ? 'rgba(255,190,100,.8)' : 'rgba(255,230,160,.6)'); g.addColorStop(1, 'rgba(255,160,60,0)'); cx.fillStyle = g; cx.beginPath(); cx.arc(hx, hy, 5, 0, 7); cx.fill(); }
     };
@@ -19030,8 +19041,8 @@ setLang();menuSignature='';updateInterface();
     oberkoerper(() => {
     const mantel = () => { cx.beginPath();
       cx.moveTo(SX - 2.7, SY - .3); cx.quadraticCurveTo(SX - 3.3, SY + 4, HX - 2.5, HY - 1.4);
-      cx.quadraticCurveTo(HX - 3.6 - wehen, HY + 2.2, HX - 4 - wehen, HY + 3.6);
-      cx.quadraticCurveTo(HX - .2, HY + 4.3, HX + 3.7, HY + 3.2);
+      cx.quadraticCurveTo(HX - 3.6 - wehen * ST, HY + 2.2 * ST, HX - 4 - wehen * ST, HY + 3.6 * ST);
+      cx.quadraticCurveTo(HX - .2, HY + 4.3 * ST, HX + 3.7, HY + 3.2 * ST);
       cx.quadraticCurveTo(HX + 3.2, HY + 1.2, HX + 2.4, HY - 1.4);
       cx.quadraticCurveTo(SX + 3.5, SY + 4, SX + 2.7, SY - .3);
       cx.quadraticCurveTo(SX, SY - 1.5, SX - 2.7, SY - .3); cx.closePath(); };
@@ -19044,16 +19055,21 @@ setLang();menuSignature='';updateInterface();
     if (stern) for (let i = 0; i < 9; i++) { const px = SX - 2.6 + rnd2(i, 1) * 6, py = SY + 1 + rnd2(i, 2) * 10, a = .4 + .6 * Math.abs(Math.sin(t / 12 + i * 1.7));
       cx.fillStyle = `rgba(255,246,200,${a})`; cx.beginPath(); cx.arc(px, py, .28 + (i % 3 === 0 ? .18 : 0), 0, 7); cx.fill(); }
     // Knopfleiste und Falten
+    if (LINIEN) {   // Lichtnähte: Brust-V, Mittelnaht, Seitennaht und Paneele
+      neon([SX - 2.2, SY + .4, SX + .9, SY + 3.6, SX + 2.6, SY + .3]); neon([SX + .9, SY + 3.6, HX + 1.1, HY - 1.4], .26); neon([SX - 2.7, SY + 2, HX - 2.3, HY - 1.2], .22);
+      cx.strokeStyle = 'rgba(70,80,110,.45)'; cx.lineWidth = .25; cx.beginPath(); cx.moveTo(SX - 1.6, SY + 5.2); cx.lineTo(HX + 2.2, HY - 2.4); cx.stroke();
+    } else {
     cx.strokeStyle = 'rgba(4,6,20,.5)'; cx.lineWidth = .35; cx.beginPath(); cx.moveTo(SX + 1.4, SY + .8); cx.quadraticCurveTo(HX + 1.7, HY - 3, HX + 1.9, HY + 3.6); cx.stroke();
-    for (const by of [SY + 2.6, SY + 4.8]) el(SX + 1.75, by, .28, .28, '#d9b860', 0, 0);
-    cx.beginPath(); cx.moveTo(HX - 1.6 - wehen * .5, HY + .6); cx.quadraticCurveTo(HX - 2, HY + 2.4, HX - 2.4 - wehen, HY + 3.8); cx.moveTo(HX + .6, HY + .8); cx.lineTo(HX + .4, HY + 3.8); cx.stroke();
+    for (const by of [SY + 2.6, SY + 4.8]) el(SX + 1.75, by, .28, .28, '#d9b860', 0, 0); }
+    if (!LINIEN) { cx.beginPath(); cx.moveTo(HX - 1.6 - wehen * .5, HY + .6); cx.quadraticCurveTo(HX - 2, HY + 2.4, HX - 2.4 - wehen, HY + 3.8); cx.moveTo(HX + .6, HY + .8); cx.lineTo(HX + .4, HY + 3.8); cx.stroke(); }
     cx.restore();
     // Gürtel mit goldener Schnalle
     cx.strokeStyle = 'rgba(8,10,30,.75)'; cx.lineWidth = .8; cx.beginPath(); cx.moveTo(HX - 2.6, HY - 1.3); cx.quadraticCurveTo(HX, HY - .7, HX + 2.5, HY - 1.4); cx.stroke();
     cx.strokeStyle = F.saum; cx.lineWidth = .3; cx.stroke();
-    cx.fillStyle = '#e8c35a'; cx.fillRect(HX + 1.3, HY - 1.75, .9, .8); cx.strokeStyle = OL; cx.lineWidth = .5; cx.strokeRect(HX + 1.3, HY - 1.75, .9, .8);
+    if (LINIEN) { neon([HX - 2.6, HY - 1.3, HX, HY - .75, HX + 2.5, HY - 1.4], .42); }
+    else { cx.fillStyle = '#e8c35a'; cx.fillRect(HX + 1.3, HY - 1.75, .9, .8); cx.strokeStyle = OL; cx.lineWidth = .5; cx.strokeRect(HX + 1.3, HY - 1.75, .9, .8); }
     // Saum in Türkis
-    cx.strokeStyle = F.saum; cx.globalAlpha = .7; cx.lineWidth = .4; cx.beginPath(); cx.moveTo(HX - 3.7 - wehen, HY + 3.4); cx.quadraticCurveTo(HX - .2, HY + 4, HX + 3.5, HY + 3); cx.stroke(); cx.globalAlpha = 1;
+    cx.strokeStyle = F.saum; cx.globalAlpha = .7; cx.lineWidth = .4; cx.beginPath(); cx.moveTo(HX - 3.7 - wehen * ST, HY + 3.4 * ST); cx.quadraticCurveTo(HX - .2, HY + 4 * ST, HX + 3.5, HY + 3 * ST); cx.stroke(); cx.globalAlpha = 1;
     });
     // Nahes Bein über dem Mantelsaum
     zeichneBein(bN, q.fF, .4, false);
@@ -19111,6 +19127,7 @@ setLang();menuSignature='';updateInterface();
     cx.beginPath(); cx.ellipse(SX + .3, SY - .4, 3.4, 1.6, -.08, 0, 7); cx.fillStyle = vg(SY - 2, SY + 1.2, F.schal[0], F.schal[1]); cx.fill(); cx.strokeStyle = OL; cx.lineWidth = .8; cx.stroke();
     el(SX + 2.2, SY + .2, .9, .8, F.schal[1], 0, .35);
     arm(.9, q.uF, q.eF, false);
+    if (LINIEN) { cx.save(); cx.translate(SX + .9, SY + .8); cx.rotate(q.uF * GRAD * .35); cx.beginPath(); cx.ellipse(0, 0, 1.7, 1.25, 0, Math.PI, 0); cx.closePath(); cx.fillStyle = vg(-1.3, .2, '#ffffff', '#a9b4d0'); cx.fill(); cx.strokeStyle = OL; cx.lineWidth = .55; cx.stroke(); cx.restore(); }   // Schulterplatte
     // Traumfunke vor der Brust: warmes Licht, das auf Mantel und Gesicht fällt
     const fx0 = SX + 1.7, fy0 = SY + 3.3 + schaukel * .25, puls = ruhig ? 1 : 1 + Math.sin(t / 16) * .06;
     const gr = (nm ? 8 + 8 * licht : 7) * (feuer ? 1.15 : 1);
@@ -19119,6 +19136,7 @@ setLang();menuSignature='';updateInterface();
     gg.addColorStop(0, feuer ? `rgba(255,160,70,${.5 * hell + .08})` : `rgba(255,220,140,${.5 * hell + .08})`); gg.addColorStop(.4, feuer ? `rgba(255,120,40,${.16 * hell})` : `rgba(255,200,110,${.16 * hell})`); gg.addColorStop(1, 'rgba(255,200,110,0)');
     cx.fillStyle = gg; cx.beginPath(); cx.arc(fx0, fy0, gr, 0, 7); cx.fill(); cx.restore();
     cx.strokeStyle = 'rgba(20,16,10,.6)'; cx.lineWidth = .25; cx.beginPath(); cx.moveTo(SX + 1.2, SY + .6); cx.lineTo(fx0, fy0 - 1.2); cx.stroke();
+    if (LINIEN) { cx.strokeStyle = OL; cx.lineWidth = .9; cx.beginPath(); cx.arc(fx0, fy0, 2.05, 0, 7); cx.stroke(); neon([fx0 + 2.05, fy0, ...Array.from({ length: 24 }, (_, i) => [fx0 + Math.cos((i + 1) / 24 * Math.PI * 2) * 2.05, fy0 + Math.sin((i + 1) / 24 * Math.PI * 2) * 2.05]).flat()], .32); }   // Brust-Emblem
     funkeForm(fx0, fy0, 1.45 * puls, funkeKern);
     el(fx0, fy0, .42, .42, '#fffbe8', 0, 0);
     });
