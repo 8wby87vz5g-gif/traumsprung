@@ -8066,7 +8066,7 @@ setLang();menuSignature='';updateInterface();
     return;
   }
   window.__traumsprungDreamGateInstalled=true;
-  const VERSION='1.0 (Build 97)';
+  const VERSION='1.0 (Build 98)';
   const KEY_TIME='traumsprung-playtime-v1';
   const KEY_NAME='traumsprung-menu-nickname-v1';
   const KEY_DREAM='traumsprung-menu-realm-v1';
@@ -18531,6 +18531,55 @@ setLang();menuSignature='';updateInterface();
 
   let zyklus = 0, letzteX = 0, blinzel = 0, wurf = 0, landen = 0, warLuft = false, letzteVy = 0, schalWind = 0, spurTeile = [];
   const prior = window.TRAUMSPRUNG_HELD_NEU;
+  /* 4.0-p59: Körpersprache mit Gewicht (Vorbild: filmische Animation wie in „Inside“).
+   * NUR Darstellung – Sprunghöhe, Tempo, Trefferbox und Steuerung bleiben exakt gleich.
+   * Federn (gedämpfte Schwingungen) für Neigung, Einsinken und Kopf: Anlaufen lehnt nach vorn,
+   * Bremsen lehnt zurück und stemmt das vordere Bein, Landen federt je nach Fallhöhe in die Knie
+   * (sehr tief: kurz abstützen), Umdrehen mit kurzer Drehung, gegen Wände schieben, an Kanten
+   * mit den Armen rudern, beim tiefen Fall strampeln, im Stehen Gewicht verlagern und umschauen. */
+  const KS = { t: -1, lehne: 0, vl: 0, duck: 0, vd: 0, halten: 0, wende: 0, face: 1, vx: 0, steh: 0, blick: 0, bremsen: 0, pose: '' };
+  const solTile = (tx, ty) => { try { return typeof sol === 'function' && sol(tx, ty); } catch (_) { return false; } };
+  function koerper(air, lauf, tempo, steigt, faellt, ruhig, gelandetVy) {
+    const neu = KS.t !== t; KS.t = t;
+    const w = P.w || 22, h = P.h || 28, dir = (keys?.r || 0) - (keys?.l || 0);
+    if (neu) {
+      // Beschleunigung in Blickrichtung
+      const aF = (P.vx - KS.vx) * P.face; KS.vx = P.vx;
+      // Umdrehen
+      if (P.face !== KS.face) { if (!air && !ruhig) KS.wende = 6; KS.face = P.face; }
+      else if (KS.wende > 0) KS.wende--;
+      // Bremsen: schnell gelaufen und jetzt deutlich langsamer am Boden
+      if (!air && aF < -.12 && Math.abs(P.vx) > .3) KS.bremsen = 6; else if (KS.bremsen > 0) KS.bremsen--;
+      // Landen: Einsinken je nach Fallgeschwindigkeit
+      if (gelandetVy > 2.5) { KS.duck = Math.min(1, (gelandetVy - 2) / 7); KS.vd = 0; KS.halten = gelandetVy > 9.5 ? 7 : 0; }
+      // Pose bestimmen
+      const ty = Math.floor((P.y + h + 2) / T), mitte = Math.floor((P.x + w / 2) / T);
+      let pose = '';
+      if (!air && dir) {
+        const tx = Math.floor((dir > 0 ? P.x + w + 1.5 : P.x - 1.5) / T);
+        if (solTile(tx, Math.floor((P.y + h - 6) / T)) || solTile(tx, Math.floor((P.y + 6) / T))) pose = 'schieben';
+      }
+      if (!pose && !air && !lauf && !dir && (!solTile(Math.floor((P.x + 5) / T), ty) || !solTile(Math.floor((P.x + w - 5) / T), ty))) pose = 'kante';
+      if (!pose && air && P.vy > 7) pose = 'sturz';
+      if (!pose && KS.bremsen > 0 && !air) pose = 'bremsen';
+      if (!pose && KS.halten > 0) pose = 'abstuetzen';
+      KS.pose = pose;
+      // Stehen: Gewicht verlagern, ab und zu umschauen
+      if (!air && !lauf && !pose) KS.steh++; else KS.steh = 0;
+      KS.blick = KS.steh > 150 && (Math.floor(KS.steh / 240) % 3 === 1) ? 1 : 0;
+      // Federn
+      let ziel = lauf ? tempo * .1 + Math.max(-.14, Math.min(.08, aF * 1.2)) : steigt ? .04 : faellt ? -.05 : 0;
+      if (pose === 'schieben') ziel = .22; else if (pose === 'bremsen') ziel = -.14; else if (pose === 'kante') ziel = Math.sin(t / 5) * .12;
+      else if (pose === 'sturz') ziel = -.12 + Math.sin(t / 4) * .05; else if (KS.steh > 90) ziel = Math.sin(KS.steh / 70) * .025;
+      if (KS.wende > 0) ziel = -.1;
+      KS.vl = KS.vl * .72 + (ziel - KS.lehne) * .2; KS.lehne += KS.vl;
+      if (KS.halten > 0) KS.halten--;
+      else { KS.vd = KS.vd * .6 + (0 - KS.duck) * .16; KS.duck = Math.max(0, KS.duck + KS.vd); }
+      if (ruhig) { KS.lehne *= .5; }
+    }
+    return KS;
+  }
+  window.TRAUMSPRUNG_KOERPER = () => ({ pose: KS.pose, lehne: +KS.lehne.toFixed(3), duck: +KS.duck.toFixed(3), wende: KS.wende, steh: KS.steh });
   window.TRAUMSPRUNG_HELD_NEU = function (x, y) {
     if (aus() || window.TRAUMSPRUNG_HELD_ALT || !P) return prior ? prior.apply(this, arguments) : false;
     const M = window.TRAUMSPRUNG_HERO === 'm', K = kosmetik(), ruhig = RUHIG();
@@ -18543,17 +18592,21 @@ setLang();menuSignature='';updateInterface();
 
     // ── Zustand aus Physik (keine Verzögerung: nur Darstellung) ──
     const air = !P.ground, lauf = !air && Math.abs(P.vx) > .45, tempo = Math.min(1, Math.abs(P.vx) / 2.4);
+    const gelandetVy = !air && warLuft ? letzteVy : 0;
     if (!air && warLuft && letzteVy > 2.5) landen = 5;
     warLuft = air; letzteVy = P.vy;
     if (landen > 0) landen--;
     const steigt = air && P.vy < -1, faellt = air && P.vy > 1.2, abspr = air && P.vy < -7.5;
+    const imSpiel = state === 'play' || state === 'dead' || state === 'morph';
+    const KB = imSpiel ? koerper(air, lauf, tempo, steigt, faellt, ruhig, gelandetVy) : { lehne: 0, duck: 0, wende: 0, pose: '', blick: 0, steh: 0 };
+    const pose = KB.pose, duck = KB.duck;
     const A = 1.5 + tempo * 2.3, HUB = 1.1 + tempo * 2.3;
     if (lauf) zyklus += Math.abs(P.x - letzteX) / (2 * A) * Math.PI; else if (!air) zyklus = 0;
     letzteX = P.x;
     const th = zyklus % (Math.PI * 2);
     const fuss = ph0 => { const q = (th + ph0) % (Math.PI * 2); return [A * Math.cos(q), q < Math.PI ? 0 : -HUB * Math.sin(q - Math.PI)]; };
-    const federn = lauf ? -Math.abs(Math.sin(th)) * 1.0 + .5 : air ? 0 : Math.sin(t / 24) * (ruhig ? .15 : .4);
-    const lehne = lauf ? tempo * .1 : steigt ? .04 : faellt ? -.04 : 0;
+    const federn = (lauf && pose !== 'bremsen' ? -Math.abs(Math.sin(th)) * 1.0 + .5 : air ? 0 : Math.sin(t / 24) * (ruhig ? .15 : .4)) + duck * 1.9 + (pose === 'schieben' ? 1 : 0) + (pose === 'bremsen' ? 1.2 : 0);
+    const lehne = imSpiel ? KB.lehne : lauf ? tempo * .1 : steigt ? .04 : faellt ? -.04 : 0;
     if (--blinzel < -180 - (P.x % 70)) blinzel = 7;
     if (wurf > 0) wurf--;
     // Schal: weht nach hinten (Laufen), nach oben (Fallen), sanft im Stehen
@@ -18582,11 +18635,12 @@ setLang();menuSignature='';updateInterface();
     cx.translate(x + 11, y + 28 - (mo ? 18 * Math.sin(mp * Math.PI) : 0));
     // Landen (weich) und Absprung (gestreckt) – Fußpunkt bleibt am Boden
     let sx = 1, sy = 1;
-    if (landen > 0 && !ruhig) { const k = landen / 5; sx = 1 + .1 * k; sy = 1 - .1 * k; }
+    if (landen > 0 && !ruhig) { const k = landen / 5; sx = 1 + .05 * k; sy = 1 - .05 * k; }
     else if (abspr) { sx = .94; sy = 1.06; }
     const sc = 1.06 * (1 + (SS ? .08 : 0) + (mo ? .15 * Math.sin(mp * Math.PI) : 0));
     cx.scale(sc * sx, sc * sy);
     if (P.face < 0) cx.scale(-1, 1);
+    if (KB.wende > 0) cx.scale(.62 + .38 * (1 - KB.wende / 6), 1);   // kurze Drehung beim Umdrehen
     if (mo && mp < .85) { const sp = Math.cos(mp * 16); cx.scale(Math.abs(sp) < .15 ? .15 : sp, 1); }
     // Treffer/Unverwundbar: ruhiges Blinken (kein greller Wechsel)
     const blink = P.inv > 0 && Math.floor(t / 5) % 2 ? .45 : 1; cx.globalAlpha = blink;
@@ -18600,6 +18654,15 @@ setLang();menuSignature='';updateInterface();
     const hell = (nm ? .55 + .45 * licht : .5) * flacker;
     const feuer = P.fire && !SS, fFarbe = FEUER[K.feuer] || (K.feuer === 'regenbogen' ? `hsl(${(t * 6) % 360},100%,70%)` : FEUER.orange);
     const funkeKern = SS ? '#ffffff' : feuer ? fFarbe : '#ffe27a';
+
+    // 4.0-p59: Figur mit echten Proportionen (eigener Entwurf im filmischen Stil wie „Inside“)
+    if (stilEcht()) {
+      zeichneEcht({ F, K, air, lauf, tempo, steigt, faellt, abspr, pose, duck, KB, th, A, HUB, yk, ruhig, feuer, fFarbe, funkeKern, hell, nm, licht, SS });
+      if (window.TRAUMSPRUNG_VORSCHAU_FEUER) { cx.restore(); cx.save(); window.TRAUMSPRUNG_BALLSKIN?.({ x: x + 34 + cam, y: y + 14, vx: 1, drache: true, spur: [[x + 30 + cam, y + 14], [x + 26 + cam, y + 15], [x + 22 + cam, y + 15]] }); cx.restore(); cx.save(); }
+      if (SS) for (let i = 0; i < 5; i++) { const a = t / 14 + i * Math.PI * 2 / 5; funkeForm(Math.cos(a) * 12.5, -14 + Math.sin(a) * 13.5, 1.4, `hsl(${(t * 4 + i * 72) % 360},90%,75%)`); }
+      cx.restore(); cx.globalAlpha = 1;
+      return true;
+    }
 
     // ── Schal-Enden (hinten) ──
     const wellen = ruhig ? 0 : 1;
@@ -18632,6 +18695,13 @@ setLang();menuSignature='';updateInterface();
     if (steigt) { sV = [2.6, -3.4]; sH = [-2.4, -.6]; }
     else if (faellt) { sV = [2.8, -.6]; sH = [-3, -1.2]; }
     else if (air) { sV = [1.8, -1.6]; sH = [-2, -1]; }
+    if (!air && duck > .05) { sV = [1.2 + duck * 1.6, 0]; sH = [-1.6 - duck * .5, 0]; }
+    if (pose === 'sturz') { const k = Math.sin(t / 3); sV = [2.2 + k, -1.2 - k * .8]; sH = [-2.4 - k, -.8 + k * .8]; }
+    else if (pose === 'schieben') { sV = [1.6, 0]; sH = [-4.4, 0]; }
+    else if (pose === 'bremsen') { sV = [3.6, 0]; sH = [-1.2, 0]; }
+    else if (pose === 'kante') { sV = [2, -.6 - Math.max(0, Math.sin(t / 5)) * 1.2]; sH = [-1.4, 0]; }
+    else if (KB.steh > 90) { const v = Math.sin(KB.steh / 70) * .5; sV = [1.2 + v, 0]; sH = [-1.6 + v, 0]; }
+    const laufBeine = lauf && pose !== 'bremsen' && pose !== 'schieben';
     const bein = (bx, ziel, standard, hinten) => {
       let [zx, zy] = ziel || standard; zx += bx;
       const [kx, ky, fx, fy] = kette(bx * .7, huefte, zx, zy, OS, US, 1);
@@ -18643,10 +18713,18 @@ setLang();menuSignature='';updateInterface();
       if (P.boots) { cx.fillStyle = 'rgba(220,255,250,.95)'; cx.beginPath(); cx.moveTo(-1.6, -2.4); cx.quadraticCurveTo(-4.6, -5.4, -5, -2.2); cx.quadraticCurveTo(-3.6, -2.6, -1.6, -1.4); cx.fill(); cx.strokeStyle = OL; cx.lineWidth = .6; cx.stroke(); }
       cx.restore();
     };
-    bein(-1.2, lauf ? fuss(Math.PI) : null, sH, true);
+    bein(-1.2, laufBeine ? fuss(Math.PI) : null, sH, true);
 
     // ── hinterer Arm ──
-    const armSchwung = lauf ? Math.cos(th) * (.6 + tempo * .5) : steigt ? -2.3 : faellt ? -1.4 : air ? -1.8 : .15;
+    let armSchwung = lauf ? Math.cos(th) * (.6 + tempo * .5) : steigt ? -2.3 : faellt ? -1.4 : air ? -1.2 : .15;
+    // Arm-Posen der Körpersprache (hinten = armH, vorne = armV)
+    let armH = armSchwung, armV = null;
+    if (pose === 'schieben') { armH = 1.45; armV = 1.6; }
+    else if (pose === 'bremsen') { armH = -1.1; armV = 1.2; }
+    else if (pose === 'kante') { armH = -1.8 + Math.sin(t / 3.2) * .7; armV = 1.8 + Math.sin(t / 3.2 + 2) * .7; }
+    else if (pose === 'sturz') { armH = -2 + Math.sin(t / 2.6) * .5; armV = 2.1 + Math.sin(t / 2.6 + 1.5) * .5; }
+    else if (pose === 'abstuetzen') { armH = .55; armV = .7; }
+    else if (!air && duck > .25) { armH = .7 * duck; armV = 1.1 * duck; }
     const arm = (sx0, sy0, schwung, farbe, vorn) => {
       const hx = sx0 + Math.sin(schwung) * 4.6 + .5, hy = sy0 + Math.cos(schwung) * 4.6;
       const [ex, ey] = kette(sx0, sy0, hx, hy, 2.4, 2.3, -1);
@@ -18654,7 +18732,7 @@ setLang();menuSignature='';updateInterface();
       el(hx, hy, 1.35, 1.35, F.haut[1], 0, .8);
       if (vorn && (feuer || wurf > 0)) { const g = cx.createRadialGradient(hx, hy, .3, hx, hy, 4.5); g.addColorStop(0, 'rgba(255,200,110,.75)'); g.addColorStop(1, 'rgba(255,160,60,0)'); cx.fillStyle = g; cx.beginPath(); cx.arc(hx, hy, 4.5, 0, 7); cx.fill(); }
     };
-    arm(-2.2, -11.2 + yk, armSchwung, F.gewand2[1], false);
+    arm(-2.2, -11.2 + yk, armH, F.gewand2[1], false);
 
     // ── Gewand (Tunika mit leicht ausgestelltem Saum) ──
     const gy0 = -12.6 + yk, gy1 = -4 + yk, wehen = lauf ? Math.sin(th * 2) * .5 : 0;
@@ -18671,10 +18749,11 @@ setLang();menuSignature='';updateInterface();
     cx.strokeStyle = 'rgba(170,240,255,.55)'; cx.lineWidth = .7; cx.beginPath(); cx.moveTo(4.1, gy0 + .6); cx.quadraticCurveTo(5, gy0 + 4, 5.8, gy1 - 1); cx.stroke();
 
     // vorderes Bein
-    bein(1.2, lauf ? fuss(0) : null, sV, false);
+    bein(1.2, laufBeine ? fuss(0) : null, sV, false);
 
     // ── Kopf mit Kapuze ──
-    const hy = -19.4 + yk, nick = lauf ? Math.sin(th * 2) * .035 : Math.sin(t / 40) * (ruhig ? .01 : .03);
+    const hy = -19.4 + yk, nick = (lauf ? Math.sin(th * 2) * .035 : Math.sin(t / 40) * (ruhig ? .01 : .03))
+      + (KB.blick ? -.2 + Math.sin(KB.steh / 30) * .06 : 0) + (pose === 'kante' ? .18 : 0) + (pose === 'sturz' ? -.15 : 0) + duck * .12;
     cx.save(); cx.translate(0, hy); cx.rotate(nick - lehne * .5);
     // Kapuzenzipfel (hinten), wippt mit
     const zw = Math.sin(t / 10) * .8 * wellen + schalWind * 1.6 + (faellt ? 1.4 : 0);
@@ -18719,7 +18798,7 @@ setLang();menuSignature='';updateInterface();
     if (F.schalStreif) { cx.strokeStyle = F.schalStreif; cx.lineWidth = .7; cx.beginPath(); cx.moveTo(-3.6, -12.6 + yk); cx.quadraticCurveTo(0, -11.4 + yk, 3.8, -12.6 + yk); cx.stroke(); }
 
     // vorderer Arm (wirft beim Feuern nach vorn)
-    arm(2.6, -11 + yk, wurf > 0 ? -2.6 : lauf || air ? -armSchwung * .9 + .1 : .5, F.gewand[0], true);
+    arm(2.6, -11 + yk, wurf > 0 ? -2.6 : armV !== null ? armV : (lauf || air) ? -armSchwung * .9 + .1 : .5, F.gewand[0], true);
 
     // ── Der Traumfunke: Anhänger an einer feinen Schnur vom Schal, vor der Brust (immer sichtbar, auch über dem Arm) ──
     const fx0 = .9, fy0 = -8.6 + yk + (lauf ? Math.sin(th * 2) * .35 : 0), puls = ruhig ? 1 : 1 + Math.sin(t / 14) * .07;
@@ -18742,6 +18821,141 @@ setLang();menuSignature='';updateInterface();
     return true;
   };
 
+
+  /* ── 4.0-p59: Lumi und Pip mit echten Körperproportionen ──
+   * Eigener Entwurf im Stil filmischer Plattformspiele wie „Inside“: kleiner Kopf (etwa ein Sechstel der Größe),
+   * lange Arme und Beine, schlichtes Gesicht im Profil, gedämpfte Farben, kaum Umriss, weiches Licht vom Traumfunken.
+   * Eigene Merkmale bleiben: Kapuze, langer türkiser Schal, goldener Traumfunke, Lumis Zopf / Pips Kupferhaar.
+   * Gleiche Trefferfläche (22×28) und gleicher Fußpunkt. Rückweg zur runden Figur:
+   * localStorage 'traumsprung-stil' = 'rund' oder window.TRAUMSPRUNG_STIL_RUND = true */
+  function stilEcht() { if (window.TRAUMSPRUNG_STIL_RUND) return false; try { return localStorage.getItem('traumsprung-stil') !== 'rund'; } catch (_) { return true; } }
+  window.TRAUMSPRUNG_STIL = { echt: stilEcht, setzen: v => { try { localStorage.setItem('traumsprung-stil', v); } catch (_) { } } };
+  const dunkler = (hex, f) => { const n = parseInt(hex.slice(1), 16); const r = (n >> 16) * f | 0, g = ((n >> 8) & 255) * f | 0, b = (n & 255) * f | 0; return `rgb(${r},${g},${b})`; };
+  const farbe = c => (typeof c === 'string' && c[0] === '#' && c.length === 7) ? c : '#33479e';
+  function strich(pts, breite, col, umriss) {
+    cx.lineCap = 'round'; cx.lineJoin = 'round'; cx.beginPath(); cx.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) cx.lineTo(pts[i], pts[i + 1]);
+    if (umriss) { cx.strokeStyle = OL; cx.lineWidth = breite + .9; cx.stroke(); }
+    cx.strokeStyle = col; cx.lineWidth = breite; cx.stroke();
+  }
+  function zeichneEcht(o) {
+    const { F, K, air, lauf, tempo, steigt, faellt, pose, duck, KB, th, ruhig, feuer, fFarbe, funkeKern, hell, nm, licht } = o;
+    const yb = o.yk * .7 + duck * 2.4;   // Körper sinkt beim Landen tiefer in die Knie
+    const wellen = ruhig ? 0 : 1;
+    // Skelett
+    const HX = 0, HY = -12.6 + yb, SX = .5, SY = -20.4 + yb, KX = 1.1, KY = -24.4 + yb;
+    const OS = 6.5, US = 6.4, OA = 4.8, UA = 4.5;
+    // Schrittweite für lange Beine
+    const A2 = 2.4 + tempo * 4.6, HUB2 = 1.6 + tempo * 3.4;
+    const fuss = ph0 => { const q = (th + ph0) % (Math.PI * 2); return [A2 * Math.cos(q), q < Math.PI ? 0 : -HUB2 * Math.sin(q - Math.PI)]; };
+    let sV = [2.2, 0], sH = [-2.4, 0];
+    if (steigt) { sV = [4.4, -6.2]; sH = [-3.6, -1.6]; }
+    else if (faellt) { sV = [4.2, -1.8]; sH = [-4.4, -2.6]; }
+    else if (air) { sV = [3, -3.6]; sH = [-3, -2]; }
+    if (!air && duck > .05) { sV = [2.2 + duck * 2.2, 0]; sH = [-2.4 - duck * 1.4, 0]; }
+    if (pose === 'sturz') { const k = Math.sin(t / 3); sV = [3.4 + k * 1.6, -2.6 - k * 1.4]; sH = [-3.6 - k * 1.6, -1.6 + k * 1.4]; }
+    else if (pose === 'schieben') { sV = [2.6, 0]; sH = [-7.2, 0]; }
+    else if (pose === 'bremsen') { sV = [6.2, 0]; sH = [-1.6, 0]; }
+    else if (pose === 'kante') { sV = [3.4, -1.2 - Math.max(0, Math.sin(t / 5)) * 2.4]; sH = [-2.2, 0]; }
+    else if (KB.steh > 90) { const v = Math.sin(KB.steh / 70) * .9; sV = [2.2 + v, 0]; sH = [-2.4 + v, 0]; }
+    const laufBeine = lauf && pose !== 'bremsen' && pose !== 'schieben';
+    // Armwinkel (0 = hängt, +π/2 = nach vorn, π = nach oben)
+    let aH = lauf ? Math.cos(th) * (.5 + tempo * .7) : steigt ? -2.2 : faellt ? -1.6 : air ? -1.1 : .08, aV = lauf ? -Math.cos(th) * (.5 + tempo * .7) : steigt ? 2.4 : faellt ? 1.9 : air ? 1.3 : .12;
+    let ellbogen = lauf ? .9 + tempo * .5 : .25;
+    if (pose === 'schieben') { aH = 1.5; aV = 1.55; ellbogen = .5; }
+    else if (pose === 'bremsen') { aH = -1.2; aV = 1.3; }
+    else if (pose === 'kante') { aH = -1.8 + Math.sin(t / 3.2) * .9; aV = 2 + Math.sin(t / 3.2 + 2) * .9; ellbogen = .3; }
+    else if (pose === 'sturz') { aH = -2.3 + Math.sin(t / 2.6) * .6; aV = 2.5 + Math.sin(t / 2.6 + 1.5) * .6; ellbogen = .4; }
+    else if (pose === 'abstuetzen') { aH = .5; aV = .75; ellbogen = .2; }
+    else if (!air && duck > .25) { aH = .5 * duck; aV = 1 * duck; }
+    if (wurf > 0) { aV = 1.75; ellbogen = .05; }
+    const gew = farbe(F.gewand[1]), gewH = farbe(F.gewand[0]), hose = farbe(F.hose[0]), stiefel = farbe(F.stiefel[1]);
+    const bein = (bx, ziel, standard, hinten) => {
+      let [zx, zy] = ziel || standard; zx += bx;
+      const [kx, ky, fx, fy] = kette(HX + bx * .5, HY, zx, zy, OS, US, 1);
+      const c = hinten ? dunkler(hose, .7) : hose;
+      strich([HX + bx * .5, HY, kx, ky], 2.5, c, true);
+      strich([kx, ky, fx, fy - .9], 2.1, c, true);
+      cx.save(); cx.translate(fx, fy); cx.rotate(fy < -.3 ? Math.min(.5, -fy * .08) : 0);
+      cx.fillStyle = hinten ? dunkler(stiefel, .7) : stiefel; cx.strokeStyle = OL; cx.lineWidth = .6;
+      cx.beginPath(); cx.moveTo(-1.3, -1.9); cx.quadraticCurveTo(-1.6, 0, -1.1, 0); cx.lineTo(2.6, 0); cx.quadraticCurveTo(2.8, -1.1, 1, -1.8); cx.closePath(); cx.fill(); cx.stroke();
+      if (P.boots) { cx.fillStyle = 'rgba(220,255,250,.9)'; cx.beginPath(); cx.moveTo(-1.2, -1.6); cx.quadraticCurveTo(-4, -4.2, -4.4, -1.4); cx.quadraticCurveTo(-3, -1.6, -1.2, -.8); cx.fill(); }
+      cx.restore();
+    };
+    const arm = (dx, winkel, hinten) => {
+      const ax = SX + dx, ay = SY + .6, L = OA + UA - ellbogen * 2.2;
+      const hx = ax + Math.sin(winkel) * L, hy = ay + Math.cos(winkel) * L;
+      const [ex, ey] = kette(ax, ay, hx, hy, OA, UA, -1);
+      const c = hinten ? dunkler(gew, .75) : gewH;
+      strich([ax, ay, ex, ey], 2.1, c, true);
+      strich([ex, ey, hx, hy], 1.8, c, true);
+      el(hx, hy, .8, .8, hinten ? dunkler(farbe(F.haut[1]), .75) : F.haut[1], 0, .45);
+      if (!hinten && (feuer || wurf > 0)) { const g = cx.createRadialGradient(hx, hy, .3, hx, hy, 5); g.addColorStop(0, feuer ? 'rgba(255,190,100,.8)' : 'rgba(255,230,160,.6)'); g.addColorStop(1, 'rgba(255,160,60,0)'); cx.fillStyle = g; cx.beginPath(); cx.arc(hx, hy, 5, 0, 7); cx.fill(); }
+    };
+    // Schal-Enden (hinter dem Körper, lang und wehend)
+    const schal = (oy, laenge, dicke, ph) => {
+      const w1 = Math.sin(t / 7 + ph) * 1.6 * wellen * (.4 + schalWind), w2 = Math.sin(t / 7 + ph + 1.5) * 2.4 * wellen * (.4 + schalWind);
+      const hebt = schalWind * 6, haengt = (1 - Math.min(1, schalWind)) * 9;
+      const ax = SX - 1.6, ay = SY - .6 + oy, mx = ax - laenge * .5, my = ay + haengt * .5 - hebt * .5 + w1, ex = ax - laenge * (.5 + schalWind * .5), ey = ay + haengt - hebt + w2;
+      cx.beginPath(); cx.moveTo(ax, ay - dicke * .5); cx.quadraticCurveTo(mx, my - dicke * .5, ex, ey - dicke * .25); cx.lineTo(ex - .2, ey + dicke * .35); cx.quadraticCurveTo(mx, my + dicke * .55, ax, ay + dicke * .55); cx.closePath();
+      cx.fillStyle = vg(ay - 3, ay + 8, F.schal[0], F.schal[1]); cx.fill(); cx.strokeStyle = OL; cx.lineWidth = .5; cx.stroke();
+      if (F.schalStreif) { cx.strokeStyle = F.schalStreif; cx.lineWidth = .7; cx.beginPath(); cx.moveTo(ex + 1.4, ey - dicke * .2); cx.lineTo(ex + 1.2, ey + dicke * .3); cx.stroke(); }
+    };
+    schal(.3, 10.5, 1.9, 0); schal(-.5, 8, 1.6, 2.2);
+    // Hinteres Bein und hinterer Arm
+    bein(-.8, laufBeine ? fuss(Math.PI) : null, sH, true);
+    arm(-1, aH, true);
+    // Zopf (Lumi) hinter dem Kopf
+    if (F.zopf) { const zs = Math.sin(t / 9) * .5 * wellen + schalWind * 1.4; strich([KX - 2.4, KY + .6, KX - 3.6 - zs * .4, KY + 3, KX - 4 - zs, KY + 5.4], 1.3, farbe(F.haar[1]), true); el(KX - 4 - zs, KY + 5.8, .7, .7, F.futter, 0, .4); }
+    // Rumpf: Jacke bis knapp über die Knie, leicht tailliert
+    const wehen = lauf ? Math.sin(th * 2) * .6 : air ? (faellt ? -.8 : .8) : 0;
+    cx.beginPath();
+    cx.moveTo(SX - 2.6, SY - .4); cx.quadraticCurveTo(SX - 3.2, SY + 4, HX - 2.6, HY - 1.4);
+    cx.quadraticCurveTo(HX - 3.6 - wehen, HY + 2, HX - 3.8 - wehen, HY + 3.2);
+    cx.quadraticCurveTo(HX, HY + 3.9, HX + 3.6, HY + 2.9);
+    cx.quadraticCurveTo(HX + 3.2, HY + 1.2, HX + 2.4, HY - 1.4);
+    cx.quadraticCurveTo(SX + 3.4, SY + 4, SX + 2.6, SY - .4);
+    cx.quadraticCurveTo(SX, SY - 1.4, SX - 2.6, SY - .4); cx.closePath();
+    cx.fillStyle = vg(SY, HY + 3, gewH, gew); cx.fill(); cx.strokeStyle = OL; cx.lineWidth = .6; cx.stroke();
+    // Gürtel und Lichtkante
+    cx.strokeStyle = 'rgba(8,12,36,.6)'; cx.lineWidth = .9; cx.beginPath(); cx.moveTo(HX - 2.7, HY - 1.2); cx.quadraticCurveTo(HX, HY - .6, HX + 2.5, HY - 1.3); cx.stroke();
+    cx.strokeStyle = F.saum; cx.lineWidth = .45; cx.stroke();
+    cx.strokeStyle = 'rgba(170,240,255,.45)'; cx.lineWidth = .55; cx.beginPath(); cx.moveTo(SX + 2.5, SY + .2); cx.quadraticCurveTo(SX + 3.2, SY + 4, HX + 2.5, HY - 1); cx.stroke();
+    // Vorderes Bein
+    bein(.8, laufBeine ? fuss(0) : null, sV, false);
+    // Kopf mit Kapuze
+    const nick = (lauf ? Math.sin(th * 2) * .03 : Math.sin(t / 40) * (ruhig ? .01 : .025)) + (KB.blick ? -.22 + Math.sin(KB.steh / 30) * .06 : 0) + (pose === 'kante' ? .22 : 0) + (pose === 'sturz' ? -.18 : 0) + duck * .15;
+    cx.save(); cx.translate(KX, KY); cx.rotate(nick);
+    const kap0 = farbe(F.kapuze[0]), kap1 = farbe(F.kapuze[1]);
+    // Kapuze: fällt hinten auf die Schultern, Zipfel
+    const zw = Math.sin(t / 10) * .6 * wellen + schalWind * 1.3 + (faellt ? 1.2 : 0);
+    cx.beginPath(); cx.moveTo(-1, -3.9); cx.quadraticCurveTo(-4.6, -4.4 - zw * .3, -6.2, -1.8 - zw); cx.quadraticCurveTo(-4.4, -.6, -3.6, 3.6); cx.quadraticCurveTo(-1, 4.8, 1.2, 3.4); cx.closePath();
+    cx.fillStyle = vg(-4, 4, kap0, kap1); cx.fill(); cx.strokeStyle = OL; cx.lineWidth = .55; cx.stroke();
+    el(0, -.2, 3.5, 3.9, vg(-4, 4, kap0, kap1), 0, .55);
+    // Gesicht im Profil: schlicht, ohne große Augen
+    el(1.5, .5, 2.05, 2.6, vg(-2, 3, F.haut[0], F.haut[1]), 0, 0);
+    cx.fillStyle = F.futter; cx.globalAlpha = .9; cx.beginPath(); cx.ellipse(.9, .3, 2.7, 3.2, 0, -1.1, 1.3); cx.lineWidth = .5; cx.strokeStyle = F.futter; cx.stroke(); cx.globalAlpha = 1;
+    // Haar unter der Kapuze
+    if (F.strubbel) { cx.fillStyle = farbe(F.haar[0]); cx.beginPath(); cx.moveTo(.2, -2.4); cx.quadraticCurveTo(2.2, -2.9, 3.4, -1.4); cx.quadraticCurveTo(2.2, -1.7, 1.6, -1); cx.quadraticCurveTo(1, -1.8, .2, -1.2); cx.closePath(); cx.fill(); }
+    else { cx.fillStyle = farbe(F.haar[0]); cx.beginPath(); cx.moveTo(.1, -2.4); cx.quadraticCurveTo(2.3, -2.8, 3.3, -1.1); cx.quadraticCurveTo(1.8, -1.6, .3, -1.3); cx.closePath(); cx.fill(); }
+    // Auge (Profil): kleiner dunkler Punkt, blinzelt
+    if (blinzel > 0) { cx.strokeStyle = '#2a1a22'; cx.lineWidth = .35; cx.beginPath(); cx.moveTo(2, .2); cx.lineTo(2.8, .2); cx.stroke(); }
+    else el(2.45, .15, .32, .42, '#1a1420', 0, 0);
+    el(2.2, 1.6, .55, .3, F.wange, 0, 0);
+    if (K.hut && K.hut !== 'keiner') { cx.save(); cx.translate(0, -.4); cx.scale(.42, .42); hut(K.hut, F); cx.restore(); }
+    cx.restore();
+    // Schal um den Hals
+    cx.beginPath(); cx.ellipse(SX + .3, SY - .5, 2.9, 1.25, -.08, 0, 7); cx.fillStyle = vg(SY - 2, SY + 1, F.schal[0], F.schal[1]); cx.fill(); cx.strokeStyle = OL; cx.lineWidth = .5; cx.stroke();
+    // Vorderer Arm
+    arm(.9, aV, false);
+    // Traumfunke: Anhänger vor der Brust, warmes Licht
+    const fx0 = SX + 1.6, fy0 = SY + 3.2 + (lauf ? Math.sin(th * 2) * .3 : 0), puls = ruhig ? 1 : 1 + Math.sin(t / 14) * .07;
+    const gr = (nm ? 8 + 8 * licht : 6.5) * (feuer ? 1.15 : 1);
+    const gg = cx.createRadialGradient(fx0, fy0, .3, fx0, fy0, gr);
+    gg.addColorStop(0, feuer ? `rgba(255,170,80,${.6 * hell + .1})` : `rgba(255,232,150,${.65 * hell + .1})`); gg.addColorStop(1, 'rgba(255,220,130,0)');
+    cx.fillStyle = gg; cx.beginPath(); cx.arc(fx0, fy0, gr, 0, 7); cx.fill();
+    funkeForm(fx0, fy0, 1.55 * puls, funkeKern);
+    el(fx0, fy0, .45, .45, '#fffbe8', 0, 0);
+  }
   function hut(art, F) {
     if (art === 'muetze') {
       cx.beginPath(); cx.moveTo(-7.4, -5.2); cx.quadraticCurveTo(-2, -16, 4, -14); cx.quadraticCurveTo(-3, -12.6, -9.6, -3.2 + Math.sin(t / 14)); cx.quadraticCurveTo(-1, -9.4, 7.6, -5.6); cx.closePath();
