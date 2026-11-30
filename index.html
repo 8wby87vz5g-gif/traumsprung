@@ -8126,7 +8126,7 @@ setLang();menuSignature='';updateInterface();
     return;
   }
   window.__traumsprungDreamGateInstalled=true;
-  const VERSION='1.0 (Build 112)';
+  const VERSION='1.0 (Build 113)';
   const KEY_TIME='traumsprung-playtime-v1';
   const KEY_NAME='traumsprung-menu-nickname-v1';
   const KEY_DREAM='traumsprung-menu-realm-v1';
@@ -8220,12 +8220,14 @@ setLang();menuSignature='';updateInterface();
     for(const [fx,f] of [[170,'#ff8fb8'],[296,'#ffe29a'],[312,'#ffffff']]){q.fillStyle='#46c7a8';q.fillRect(fx-1,iy-14,2,12);q.fillStyle=f;q.beginPath();q.arc(fx,iy-16,5,0,7);q.fill();}
     // Figur: echte Spielfigur, groß gezeichnet (über die Spiel-Leinwand, dann kopiert)
     if(typeof P!=='undefined'&&P&&typeof drawP==='function'){
-      const S=6.5,bw=62*S,bh=58*S,sv={...P};   // großer Ausschnitt: Schlafmütze und Laternenschein passen hinein
+      // 4.0-p74: Lumen ist einen Kopf größer als die alte Figur – mehr Platz über dem Kopf,
+      // sonst wird die obere Kopfhälfte im Menü abgeschnitten.
+      const S=6.5,addHS=6,bw=62*S,bh=(58+addHS)*S,topY=(16+addHS)*S,sv={...P};
       try{Object.assign(P,{face:1,ground:1,vx:0,vy:0,star:0,inv:0,fire:0,boots:0,tf:0,dead:0});
-        cx.save();cx.setTransform(1,0,0,1,0,0);cx.clearRect(0,0,bw+8,bh+8);cx.translate(20*S,16*S);cx.scale(S,S);drawP(0,0);cx.restore();
+        cx.save();cx.setTransform(1,0,0,1,0,0);cx.clearRect(0,0,bw+8,bh+8);cx.translate(20*S,topY);cx.scale(S,S);drawP(0,0);cx.restore();
         // weicher Schatten auf dem Gras
         q.fillStyle='rgba(20,10,50,.35)';q.beginPath();q.ellipse(232,iy-2,52,10,0,0,7);q.fill();
-        q.imageSmoothingEnabled=true;q.drawImage(cv,0,0,bw,bh,Math.round(246-11*S-20*S),Math.round(iy-28*S-16*S),bw,bh);
+        q.imageSmoothingEnabled=true;q.drawImage(cv,0,0,bw,bh,Math.round(246-11*S-20*S),Math.round(iy-28*S-16*S-addHS*S),bw,bh);
       }catch(e){}finally{Object.assign(P,sv);}
     }
   }
@@ -18945,9 +18947,9 @@ setLang();menuSignature='';updateInterface();
    * Zwischen allen Posen wird weich übergeblendet. */
   const GRAD = Math.PI / 180, MASS = 1.06 * 1.34;
   const PO = (lean, tF, kF, fF, tB, kB, fB, uF, eF, uB, eB, head = 0, hy = 0) => ({ lean, tF, kF, fF, tB, kB, fB, uF, eF, uB, eB, head, hy });
-  // 4.0-p70: natürlicherer Lauf – weniger hohes Anfersen, kräftiger Armschwung, deutliche Vorlage
-  const LAUF = [PO(15, 28, 8, 12, -22, 55, -20, -42, 62, 46, 82, -4), PO(17, 15, 30, 0, -8, 78, -22, -26, 68, 30, 86, -3),
-    PO(16, 0, 20, 0, 22, 84, -14, 0, 72, 8, 84, -3), PO(14, -28, 14, -30, 46, 62, 4, 36, 84, -36, 62, -4)];
+  // 4.0-p74: Vorlage deutlich zurückgenommen (Rückmeldung: Figur wirkt zu weit nach vorn geneigt)
+  const LAUF = [PO(8, 28, 8, 12, -22, 55, -20, -42, 62, 46, 82, -4), PO(9, 15, 30, 0, -8, 78, -22, -26, 68, 30, 86, -3),
+    PO(8, 0, 20, 0, 22, 84, -14, 0, 72, 8, 84, -3), PO(7, -28, 14, -30, 46, 62, 4, 36, 84, -36, 62, -4)];
   const GEHEN = [PO(4, 22, 4, 12, -18, 14, -12, -16, 14, 16, 18, -1), PO(5, 12, 16, 0, -10, 38, -18, -9, 14, 9, 18, -1),
     PO(5, 0, 10, 0, 12, 52, -10, 0, 14, 0, 16, -1), PO(4, -14, 5, -12, 24, 30, 6, 12, 16, -12, 14, -1)];
   const STEHEN = PO(2, 5, 4, 0, -5, 6, 0, 4, 12, -4, 14, 0);
@@ -19017,7 +19019,8 @@ setLang();menuSignature='';updateInterface();
       else if (faellt) { const k = Math.min(1, (P.vy - 1.2) / 3), hoch = Math.min(1, Math.max(0, (AN.luftT - 30) / 25));
         ziel = mischP(SCHEITEL, FALLEN, k); ziel = { ...ziel, uF: ziel.uF + hoch * 45, uB: ziel.uB - hoch * 40, eF: ziel.eF - hoch * 10 }; }
       else ziel = SCHEITEL;
-      ziel = { ...ziel, lean: ziel.lean + Math.max(-6, Math.min(8, P.vy * .9)) + Math.abs(P.vx) * 2 };
+      // 4.0-p74: weniger zusätzliche Neigung durch Tempo in der Luft (Rückmeldung: zu weit nach vorn geneigt)
+      ziel = { ...ziel, lean: ziel.lean + Math.max(-6, Math.min(8, P.vy * .9)) + Math.abs(P.vx) };
     }
     if (wurf > 0) ziel = { ...ziel, uF: 85, eF: 5 };
     if (KB.blick && !air) ziel = { ...ziel, head: ziel.head - 14 + Math.sin(KB.steh / 40) * 3 };
