@@ -8126,7 +8126,7 @@ setLang();menuSignature='';updateInterface();
     return;
   }
   window.__traumsprungDreamGateInstalled=true;
-  const VERSION='1.0 (Build 116)';
+  const VERSION='1.0 (Build 117)';
   const KEY_TIME='traumsprung-playtime-v1';
   const KEY_NAME='traumsprung-menu-nickname-v1';
   const KEY_DREAM='traumsprung-menu-realm-v1';
@@ -18971,7 +18971,7 @@ setLang();menuSignature='';updateInterface();
   const OS2 = 6.5, US2 = 6.4, OA2 = 4.8, UA2 = 4.5;
   const fussX = (tt, kk) => OS2 * Math.sin(tt * GRAD) + US2 * Math.sin((tt - kk) * GRAD);
   const schrittLaenge = q0 => Math.max(4, fussX(q0[0].tF, q0[0].kF) - fussX(q0[3].tF, q0[3].kF));
-  const AN = { t: -1, pose: { ...STEHEN }, ph: 0, zyklus: false, lw: 0, luftT: 0, landT: 99, landS: 0 };
+  const AN = { t: -1, pose: { ...STEHEN }, ph: 0, zyklus: false, lw: 0, luftT: 0, landT: 99, landS: 0, lockT: -1, lockSlot: null, lockLocalX: 0, lockHipX: 0 };
   window.TRAUMSPRUNG_ANIM = () => ({ ph: +AN.ph.toFixed(2), lw: +AN.lw.toFixed(2), pose: Object.fromEntries(Object.entries(AN.pose).map(([k, v]) => [k, Math.round(v)])) });
   function zeichneEcht(o) {
     const { F, K, air, lauf, steigt, faellt, abspr, pose, duck, KB, ruhig, feuer, funkeKern, hell, nm, licht, stern } = o;
@@ -19312,7 +19312,25 @@ setLang();menuSignature='';updateInterface();
     // Gelenke aus den Schlüsselposen
     const LS = 7.4, LU = 7.4, OA = 5.4, UA = 4.8;
     const beinP = (tt, kk) => { const a1 = tt * GRAD, a2 = (tt - kk) * GRAD, kx = LS * Math.sin(a1), ky = LS * Math.cos(a1); return [kx, ky, kx + LU * Math.sin(a2), ky + LU * Math.cos(a2)]; };
-    const bN = beinP(q.tF, q.kF), bF = beinP(q.tB, q.kB);
+    let bN = beinP(q.tF, q.kF), bF = beinP(q.tB, q.kB);
+    // 4.0-p78: echtes Foot-Locking (Briefing Punkt 4) – der Standfuß bleibt exakt an
+    // seiner Weltposition verankert, solange er den Boden berührt, statt sich mit der
+    // Hüfte mitzuschieben (reines Gewinn an Boden-Haftung, keine zusätzliche Eingabeverzögerung:
+    // betrifft nur die Zeichnung des bereits laufenden Zyklus, nicht die Physik/Steuerung).
+    if (AN.lockT !== t) {
+      AN.lockT = t;
+      const phMod = ((AN.ph % 8) + 8) % 8;
+      const standSlot = imZyklus ? (phMod < 4 ? 'F' : 'B') : null;
+      if (standSlot !== AN.lockSlot) {
+        AN.lockSlot = standSlot;
+        if (standSlot) { AN.lockLocalX = standSlot === 'F' ? bN[2] : bF[2]; AN.lockHipX = P.x; }
+      }
+    }
+    if (AN.lockSlot === 'F') { const lx = AN.lockLocalX - (P.x - AN.lockHipX) * P.face; bN = kette(0, 0, lx, bN[3], LS, LU, 1); }
+    else if (AN.lockSlot === 'B') { const lx = AN.lockLocalX - (P.x - AN.lockHipX) * P.face; bF = kette(0, 0, lx, bF[3], LS, LU, 1); }
+    // QA-Diagnose (keine Spiellogik): tatsächliche gezeichnete Weltposition des Standfußes,
+    // nach der IK-Lösung (inkl. etwaiger Streckungs-Begrenzung durch kette()).
+    window.TRAUMSPRUNG_FOOTLOCK_QA = () => AN.lockSlot ? { slot: AN.lockSlot, weltX: +(P.x + (AN.lockSlot === 'F' ? bN[2] : bF[2]) * P.face).toFixed(2) } : null;
     const spitze = ff => Math.max(0, Math.sin(-ff * GRAD) * 3.4);
     const HY = air ? -19 + q.hy * 1.4 : -Math.max(bN[3] + spitze(q.fF), bF[3] + spitze(q.fB)) - 1;
     const H = [0, HY], S = [.9, HY - 10.6], K = [2, HY - 16.6];
