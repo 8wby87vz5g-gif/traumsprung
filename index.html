@@ -8126,7 +8126,7 @@ setLang();menuSignature='';updateInterface();
     return;
   }
   window.__traumsprungDreamGateInstalled=true;
-  const VERSION='1.0 (Build 115)';
+  const VERSION='1.0 (Build 116)';
   const KEY_TIME='traumsprung-playtime-v1';
   const KEY_NAME='traumsprung-menu-nickname-v1';
   const KEY_DREAM='traumsprung-menu-realm-v1';
@@ -19316,7 +19316,9 @@ setLang();menuSignature='';updateInterface();
     const spitze = ff => Math.max(0, Math.sin(-ff * GRAD) * 3.4);
     const HY = air ? -19 + q.hy * 1.4 : -Math.max(bN[3] + spitze(q.fF), bF[3] + spitze(q.fB)) - 1;
     const H = [0, HY], S = [.9, HY - 10.6], K = [2, HY - 16.6];
-    const lean = q.lean * GRAD;
+    // 4.0-p77: leichte Gegenrotation des Oberkörpers im Schritttakt (Weight Transfer) –
+    // der Oberkörper wiegt minimal mit, statt starr auf der Hüfte zu sitzen.
+    const lean = q.lean * GRAD + (imZyklus ? schaukel * .05 : 0);
     const kneeV = [H[0] + .4 + bN[0], HY + bN[1]], fussV = [H[0] + .4 + bN[2], HY + bN[3]], kneeH = [H[0] - .4 + bF[0], HY + bF[1]], fussH = [H[0] - .4 + bF[2], HY + bF[3]];
     const arm = (sh, u, e) => { const a = u * GRAD, b = (u + e) * GRAD, el = [sh[0] + OA * Math.sin(a), sh[1] + OA * Math.cos(a)]; return [el, [el[0] + UA * Math.sin(b), el[1] + UA * Math.cos(b)]]; };
     const schH = [S[0] - 1, S[1] + 1.4], schV = [S[0] + .3, S[1] + 1.2];
