@@ -8066,7 +8066,7 @@ setLang();menuSignature='';updateInterface();
     return;
   }
   window.__traumsprungDreamGateInstalled=true;
-  const VERSION='1.0 (Build 106)';
+  const VERSION='1.0 (Build 107)';
   const KEY_TIME='traumsprung-playtime-v1';
   const KEY_NAME='traumsprung-menu-nickname-v1';
   const KEY_DREAM='traumsprung-menu-realm-v1';
@@ -18954,6 +18954,7 @@ setLang();menuSignature='';updateInterface();
       AN.pose = mischP(AN.pose, ziel, ruhig ? Math.min(1, k * 1.5) : k); AN.zyklus = imZyklus;
     }
     const q = AN.pose;
+    if (stilLumen()) { zeichneLumen(o, q, imZyklus, (imZyklus ? Math.sin(AN.ph / 8 * Math.PI * 4) * AN.lw : 0)); return; }
     // ── Gelenke (Vorwärtskinematik ab der Hüfte) ──
     const bein = (tt, kk) => { const a1 = tt * GRAD, a2 = (tt - kk) * GRAD, kx = OS2 * Math.sin(a1), ky = OS2 * Math.cos(a1); return [kx, ky, kx + US2 * Math.sin(a2), ky + US2 * Math.cos(a2)]; };
     const bN = bein(q.tF, q.kF), bF = bein(q.tB, q.kB);
@@ -19178,6 +19179,162 @@ setLang();menuSignature='';updateInterface();
       for (let i = 0; i < 14; i++) { const h = ((i / 14 + k * 1.4) % 1), w = h * Math.PI * 6 + i, r = 6.5 - h * 2;
         cx.globalAlpha = Math.sin(h * Math.PI) * .9; funkeForm(Math.cos(w) * r + .5, -h * 31, .7 + (i % 3) * .25, i % 2 ? '#fff3b0' : '#ffd24a'); }
       cx.globalAlpha = 1; }
+  }
+
+  /* ── 4.0-p68: LUMEN, das Kometenkind – die neue Hauptfigur ──
+   * Gezeichnet wie eine Illustration: jedes Teil mit Licht von oben rechts (radialer Verlauf), Lichtkante und farbigem
+   * statt schwarzem Umriss; Arme und Beine als durchgehende, geschwungene Formen; Gesicht in Dreiviertelansicht.
+   * Erkennungszeichen: das Kometenhaar – hängt im Stehen, weht beim Laufen lang nach hinten, steigt beim Fallen.
+   * Leuchten ohne Weichzeichner (schnell genug für alte Handys). Animation: dieselben Schlüsselposen wie zuvor.
+   * Rückweg zum Sternenhüter: localStorage 'traumsprung-stil' = 'hueter'. */
+  function stilLumen() { try { return localStorage.getItem('traumsprung-stil') !== 'hueter'; } catch (_) { return true; } }
+  function teilL(p, o) { cx.save(); p(); const g = cx.createRadialGradient(o.lx, o.ly, 0, o.lx, o.ly, o.lr); g.addColorStop(0, o.hell); g.addColorStop(.5, o.mittel); g.addColorStop(1, o.dunkel);
+    cx.fillStyle = g; cx.fill();
+    if (o.rim) { cx.save(); p(); cx.clip(); cx.translate(-.35, .35); p(); cx.strokeStyle = o.rim; cx.lineWidth = .6; cx.globalAlpha = .75; cx.stroke(); cx.restore(); }
+    p(); cx.strokeStyle = o.rand; cx.lineWidth = o.lw || .34; cx.stroke(); cx.restore(); }
+  function schlauchL(a, b, c, ra, rb, rc) { const n = (p, q) => { const dx = q[0] - p[0], dy = q[1] - p[1], L = Math.hypot(dx, dy) || .01; return [-dy / L, dx / L]; };
+    const n1 = n(a, b), n2 = n(b, c), nm = [(n1[0] + n2[0]) / 2, (n1[1] + n2[1]) / 2], lm = Math.hypot(nm[0], nm[1]) || 1; nm[0] /= lm; nm[1] /= lm;
+    const P = (p, nn, r, sg) => [p[0] + nn[0] * r * sg, p[1] + nn[1] * r * sg];
+    const A1 = P(a, n1, ra, 1), B1 = P(b, nm, rb, 1), C1 = P(c, n2, rc, 1), A2 = P(a, n1, ra, -1), B2 = P(b, nm, rb, -1), C2 = P(c, n2, rc, -1);
+    const ctl = (s0, m, e) => [2 * m[0] - (s0[0] + e[0]) / 2, 2 * m[1] - (s0[1] + e[1]) / 2];
+    const k1 = ctl(A1, B1, C1), k2 = ctl(C2, B2, A2), w2 = Math.atan2(c[1] - b[1], c[0] - b[0]), w1 = Math.atan2(b[1] - a[1], b[0] - a[0]);
+    cx.beginPath(); cx.moveTo(A1[0], A1[1]); cx.quadraticCurveTo(k1[0], k1[1], C1[0], C1[1]); cx.arc(c[0], c[1], rc, w2 + Math.PI / 2, w2 - Math.PI / 2, true);
+    cx.quadraticCurveTo(k2[0], k2[1], A2[0], A2[1]); cx.arc(a[0], a[1], ra, w1 - Math.PI / 2, w1 + Math.PI / 2, true); cx.closePath(); }
+  const gliedL = (a, b, c, ra, rb, rc, o) => teilL(() => schlauchL(a, b, c, ra, rb, rc), { ...o, lx: b[0] + ra, ly: b[1] - ra * 1.5, lr: Math.hypot(c[0] - a[0], c[1] - a[1]) * .85 + ra * 2 });
+  function leuchtL(pts, c, w = .32) { cx.save(); cx.lineCap = 'round'; cx.lineJoin = 'round'; cx.beginPath(); cx.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 4) cx.quadraticCurveTo(pts[i], pts[i + 1], pts[i + 2], pts[i + 3]);
+    cx.globalAlpha = .35; cx.strokeStyle = c; cx.lineWidth = w * 3.2; cx.stroke(); cx.globalAlpha = 1; cx.lineWidth = w; cx.stroke(); cx.strokeStyle = 'rgba(255,255,255,.85)'; cx.lineWidth = w * .4; cx.stroke(); cx.restore(); }
+  function glowL(x, y, r, c) { cx.save(); cx.globalCompositeOperation = 'lighter'; const g = cx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, c); g.addColorStop(1, 'rgba(0,0,0,0)'); cx.fillStyle = g; cx.beginPath(); cx.arc(x, y, r, 0, 7); cx.fill(); cx.restore(); }
+  function funkelL(x, y, r, c) { cx.fillStyle = c; cx.beginPath(); for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2, q = k % 2 ? r * .22 : r; cx.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } cx.closePath(); cx.fill(); }
+  function zeichneLumen(o, q, imZyklus, schaukel) {
+    const { K: KOS, F, air, faellt, steigt, ruhig, feuer, hell, nm, licht, stern, funkeKern } = o;
+    const wellen = ruhig ? 0 : 1;
+    const getoent = KOS.farbe && KOS.farbe !== 'standard' && HAUT[KOS.farbe];
+    const NAHT = stern ? '#ffd24a' : '#5ff2e2';
+    const HAUTF = { hell: '#ffeadd', mittel: '#f7c9ad', dunkel: '#d8957a', rand: '#9a5a4a', rim: '#bff6ff' };
+    const ANZUG = getoent ? { hell: farbe(F.gewand[0]), mittel: farbe(F.gewand[0]), dunkel: farbe(F.gewand[1]), rand: '#2a2a50', rim: '#e8fbff' }
+      : stern ? { hell: '#fffdf2', mittel: '#f6ecc8', dunkel: '#c8a860', rand: '#8a6a2a', rim: '#fff3b0' }
+      : { hell: '#ffffff', mittel: '#e4ecfb', dunkel: '#8ea4d4', rand: '#5a6aa0', rim: '#a8f6ff' };
+    const AERMEL = getoent ? ANZUG : stern ? { ...ANZUG, mittel: '#efdca8', dunkel: '#b08a40' } : { hell: '#f2f7ff', mittel: '#c4d6f4', dunkel: '#6a86c4', rand: '#41528c', rim: '#a8f6ff' };
+    const HOSE = { hell: '#4a5ab0', mittel: '#2a3478', dunkel: '#141a44', rand: '#0c1030', rim: '#7ae8ff' };
+    const STIEFEL = { hell: '#e9f6ff', mittel: '#b8d4f4', dunkel: '#5a74b8', rand: '#34447a', rim: '#bff6ff' };
+    const HAAR = stern ? ['#fffbe8', '#ffe28a', '#f0a020'] : ['#ffffff', '#d4f4ff', '#6ab4ef'];
+    cx.save(); cx.scale(.78, .78);   // Lumen so groß wie die Figur vorher (Trefferfläche unverändert)
+    // Gelenke aus den Schlüsselposen
+    const LS = 7.4, LU = 7.4, OA = 5.4, UA = 4.8;
+    const beinP = (tt, kk) => { const a1 = tt * GRAD, a2 = (tt - kk) * GRAD, kx = LS * Math.sin(a1), ky = LS * Math.cos(a1); return [kx, ky, kx + LU * Math.sin(a2), ky + LU * Math.cos(a2)]; };
+    const bN = beinP(q.tF, q.kF), bF = beinP(q.tB, q.kB);
+    const spitze = ff => Math.max(0, Math.sin(-ff * GRAD) * 3.4);
+    const HY = air ? -19 + q.hy * 1.4 : -Math.max(bN[3] + spitze(q.fF), bF[3] + spitze(q.fB)) - 1;
+    const H = [0, HY], S = [.9, HY - 10.6], K = [2, HY - 16.6];
+    const lean = q.lean * GRAD;
+    const kneeV = [H[0] + .4 + bN[0], HY + bN[1]], fussV = [H[0] + .4 + bN[2], HY + bN[3]], kneeH = [H[0] - .4 + bF[0], HY + bF[1]], fussH = [H[0] - .4 + bF[2], HY + bF[3]];
+    const arm = (sh, u, e) => { const a = u * GRAD, b = (u + e) * GRAD, el = [sh[0] + OA * Math.sin(a), sh[1] + OA * Math.cos(a)]; return [el, [el[0] + UA * Math.sin(b), el[1] + UA * Math.cos(b)]]; };
+    const schH = [S[0] - 1, S[1] + 1.4], schV = [S[0] + .3, S[1] + 1.2];
+    const [ellH, handH] = arm(schH, q.uB, q.eB), [ellV, handV] = arm(schV, q.uF, q.eF);
+    const oben = fn => { cx.save(); cx.translate(H[0], H[1]); cx.rotate(lean); cx.translate(-H[0], -H[1]); fn(); cx.restore(); };
+    const boot = (f, fuss, fern) => teilL(() => { cx.beginPath(); cx.save(); cx.translate(f[0], f[1]); cx.rotate(-fuss * GRAD); cx.moveTo(-1.5, -2.6); cx.lineTo(-1.7, .3); cx.quadraticCurveTo(-1.5, 1, -.7, 1); cx.lineTo(3.4, 1); cx.quadraticCurveTo(4.3, .7, 3.9, -.4); cx.quadraticCurveTo(2.4, -1.5, 1.3, -1.7); cx.lineTo(1.3, -2.6); cx.restore(); },
+      { ...STIEFEL, hell: fern ? '#c8daf2' : STIEFEL.hell, lx: f[0] + 2, ly: f[1] - 2, lr: 5 });
+    const sohle = (f, fuss) => { cx.save(); cx.translate(f[0], f[1]); cx.rotate(-fuss * GRAD); leuchtL([-1.5, 1.05, 1, 1.35, 3.6, 1.15], NAHT, .4); cx.restore(); };
+    // ── Kometenschweif ──
+    const wind = Math.min(1, schalWind), kx = K[0] - 1.2, ky = K[1] - 3.4;
+    const tx = -5 - 18 * wind - (stern ? 6 : 0), ty = 7 * (1 - wind) - 4 * wind + (faellt ? -9 : 0) + (steigt ? 3 : 0);
+    oben(() => {
+      cx.save(); cx.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < 10; i++) { const k = i / 9, y0 = ky - 1.6 + k * 3.6, wob = Math.sin(t / 9 + i * 1.3) * 1.4 * wellen;
+        const ex = kx + tx - k * 5 + wob, ey = ky + ty + (k - .5) * 7 + wob;
+        const g = cx.createLinearGradient(kx, y0, ex, ey); g.addColorStop(0, stern ? 'rgba(255,248,220,.95)' : 'rgba(240,252,255,.9)'); g.addColorStop(.4, stern ? 'rgba(255,210,100,.55)' : 'rgba(140,225,255,.55)'); g.addColorStop(1, 'rgba(160,120,255,0)');
+        cx.strokeStyle = g; cx.lineCap = 'round'; cx.lineWidth = 1.7 - k * .7; cx.beginPath(); cx.moveTo(kx, y0); cx.bezierCurveTo(kx + tx * .3, y0 + ty * .1 - 1.5, kx + tx * .65, ey - (ey - y0) * .3, ex, ey); cx.stroke(); }
+      cx.restore();
+      if (!ruhig) for (let i = 0; i < 5; i++) { const k = ((t * .02 + i * .2) % 1); cx.globalAlpha = (1 - k) * .9; funkelL(kx + tx * (.4 + k * .8), ky + ty * (.4 + k * .8) + Math.sin(t / 7 + i) * 1.4, .45 + (i % 2) * .3, i % 2 ? '#e8fbff' : '#ffe8a0'); }
+      cx.globalAlpha = 1;
+    });
+    // ── ferner Arm, fernes Bein ──
+    oben(() => { gliedL(schH, ellH, handH, 1.45, 1.12, .92, { ...AERMEL, hell: '#dfe8fb', mittel: '#b0c2e8', dunkel: '#5a70ac' });
+      teilL(() => { cx.beginPath(); cx.ellipse(handH[0], handH[1], 1.2, 1.1, 0, 0, 7); }, { ...STIEFEL, hell: '#cfe0f6', lx: handH[0] + .6, ly: handH[1] - .8, lr: 2.4 }); });
+    gliedL([H[0] - .4, H[1]], kneeH, fussH, 2.1, 1.45, 1.12, { ...HOSE, hell: '#38448c', mittel: '#1e2660', dunkel: '#0c1030' });
+    boot(fussH, q.fB, true);
+    // ── Rumpf mit Nähten, Kragen, Emblem ──
+    oben(() => {
+      const rumpf = () => { cx.beginPath(); cx.moveTo(S[0] - 3.1, S[1] + .2); cx.bezierCurveTo(S[0] - 3.9, S[1] + 4, H[0] - 2.8, H[1] - 4, H[0] - 2.5, H[1] - .6);
+        cx.quadraticCurveTo(H[0] - 2.8, H[1] + 1.8, H[0] - 1.6, H[1] + 2.2); cx.lineTo(H[0] + 2.6, H[1] + 2); cx.quadraticCurveTo(H[0] + 3.4, H[1] + .8, H[0] + 2.8, H[1] - .8);
+        cx.bezierCurveTo(H[0] + 3.4, H[1] - 5, S[0] + 4.4, S[1] + 4.6, S[0] + 3.4, S[1] + .4); cx.quadraticCurveTo(S[0] + .4, S[1] - 1.8, S[0] - 3.1, S[1] + .2); cx.closePath(); };
+      teilL(rumpf, { ...ANZUG, lx: S[0] + 3, ly: S[1] + 1, lr: 12 });
+      teilL(() => { cx.beginPath(); cx.moveTo(H[0] - 2.6, H[1] - 1.2); cx.quadraticCurveTo(H[0], H[1] - .2, H[0] + 2.9, H[1] - 1.3); cx.lineTo(H[0] + 2.6, H[1] + 2); cx.lineTo(H[0] - 1.6, H[1] + 2.2); cx.quadraticCurveTo(H[0] - 2.8, H[1] + 1.8, H[0] - 2.6, H[1] - 1.2); cx.closePath(); }, { ...HOSE, lx: H[0] + 2, ly: H[1] - 1, lr: 6 });
+      leuchtL([S[0] - 2.5, S[1] + 1.4, S[0] - 1.6, S[1] + 5, H[0] - 1.6, H[1] - 1.6], NAHT, .32);
+      leuchtL([S[0] + 3, S[1] + 1.2, S[0] + 3.2, S[1] + 5, H[0] + 2.2, H[1] - 1.6], NAHT, .28);
+      leuchtL([H[0] - 2.4, H[1] - 1, H[0] + .2, H[1] - .1, H[0] + 2.8, H[1] - 1.1], NAHT, .4);
+      teilL(() => { cx.beginPath(); cx.moveTo(S[0] - 2.5, S[1] - .2); cx.quadraticCurveTo(S[0] + .6, S[1] + 1.6, S[0] + 3.3, S[1] - .4); cx.quadraticCurveTo(S[0] + 3.1, S[1] - 2, S[0] + 1.8, S[1] - 2.2); cx.quadraticCurveTo(S[0] + .4, S[1] - 1.2, S[0] - 1.6, S[1] - 2); cx.closePath(); }, { ...ANZUG, hell: '#f4fbff', lx: S[0] + 2, ly: S[1] - 2, lr: 5 });
+      leuchtL([S[0] - 2.3, S[1] - .2, S[0] + .6, S[1] + 1.3, S[0] + 3.2, S[1] - .4], NAHT, .3);
+      if (stern) for (let i = 0; i < 7; i++) { const px = S[0] - 2.4 + rnd2(i, 1) * 5.6, py = S[1] + 1.5 + rnd2(i, 2) * 7; cx.globalAlpha = .4 + .6 * Math.abs(Math.sin(t / 12 + i * 1.7)); funkelL(px, py, .4, '#fff6c8'); } cx.globalAlpha = 1;
+      // Traumfunke-Emblem (Licht im Albtraum)
+      const E = [S[0] + 1.9, S[1] + 4.4 + schaukel * .2], puls = ruhig ? 1 : 1 + Math.sin(t / 16) * .06;
+      glowL(E[0], E[1], (nm ? 7 + 8 * licht : 6) * (feuer ? 1.2 : 1), feuer ? `rgba(255,160,70,${.45 * hell + .1})` : `rgba(255,215,110,${.5 * hell + .1})`);
+      cx.save(); cx.beginPath(); for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2 - Math.PI / 2, r = (k % 2 ? .86 : 1.9) * puls; cx.lineTo(E[0] + Math.cos(a) * r, E[1] + Math.sin(a) * r); } cx.closePath();
+      const ge = cx.createRadialGradient(E[0] - .3, E[1] - .5, 0, E[0], E[1], 2); ge.addColorStop(0, '#fffbe0'); ge.addColorStop(.5, feuer ? '#ffb070' : funkeKern === '#ffffff' ? '#ffffff' : '#ffd24a'); ge.addColorStop(1, '#e08a10');
+      cx.fillStyle = ge; cx.fill(); cx.strokeStyle = '#a8600a'; cx.lineWidth = .24; cx.stroke(); cx.restore();
+      funkelL(E[0] + .7, E[1] - 1.1, .7, '#ffffff');
+    });
+    // ── nahes Bein ──
+    gliedL([H[0] + .4, H[1]], kneeV, fussV, 2.2, 1.5, 1.15, HOSE);
+    leuchtL([H[0] + 1.8, H[1] + 1, kneeV[0] + .4, kneeV[1] - 1, kneeV[0] + 1.1, kneeV[1] + .4], NAHT, .26);
+    boot(fussV, q.fF, false); sohle(fussV, q.fF);
+    // ── Hals, Kopf, Gesicht, Haare, naher Arm ──
+    oben(() => {
+      const nick = (q.head - q.lean * .55) * GRAD + (imZyklus ? Math.sin(AN.ph / 8 * Math.PI * 4) * .02 : 0);
+      teilL(() => { cx.beginPath(); cx.moveTo(K[0] - 1.5, K[1] + 2.4); cx.quadraticCurveTo(K[0] - .4, K[1] + 3.4, K[0] + .5, K[1] + 2.8); cx.lineTo(S[0] + 1, S[1] - .6); cx.quadraticCurveTo(S[0] - .2, S[1] - .2, S[0] - 1.2, S[1] - .9); cx.closePath(); }, { ...HAUTF, hell: '#efc0a6', mittel: '#d9a48a', dunkel: '#b97e66', rand: '#b07a66', lx: K[0], ly: K[1] + 2, lr: 4, lw: .22 });
+      cx.save(); cx.translate(K[0], K[1]); cx.rotate(nick); cx.translate(-K[0], -K[1]);
+      // Haare hinten
+      teilL(() => { cx.beginPath(); cx.moveTo(K[0] - 1.2, K[1] - 4.8); cx.bezierCurveTo(K[0] - 6, K[1] - 5, K[0] - 6.8, K[1] + .4, K[0] - 4.4, K[1] + 3.2); cx.quadraticCurveTo(K[0] - 3, K[1] + 1.6, K[0] - 1.6, K[1] + 2.4); cx.lineTo(K[0] + 1, K[1] - 2); cx.closePath(); }, { hell: HAAR[0], mittel: HAAR[1], dunkel: HAAR[2], rand: stern ? '#b07810' : '#3a78b8', lx: K[0] - 1, ly: K[1] - 5, lr: 8 });
+      // Kopf
+      teilL(() => { cx.beginPath(); cx.moveTo(K[0] - .6, K[1] - 5); cx.bezierCurveTo(K[0] + 2.8, K[1] - 5.4, K[0] + 4.6, K[1] - 3.2, K[0] + 4.4, K[1] - .6);
+        cx.bezierCurveTo(K[0] + 4.3, K[1] + 1.6, K[0] + 3.4, K[1] + 3.6, K[0] + 2, K[1] + 4); cx.quadraticCurveTo(K[0] + .6, K[1] + 4.3, K[0] - .6, K[1] + 3.2);
+        cx.bezierCurveTo(K[0] - 2.6, K[1] + 2, K[0] - 4, K[1] - .4, K[0] - 3.6, K[1] - 2.6); cx.bezierCurveTo(K[0] - 3.2, K[1] - 4.4, K[0] - 2, K[1] - 4.9, K[0] - .6, K[1] - 5); cx.closePath(); },
+        { ...HAUTF, lx: K[0] + 2.4, ly: K[1] - 2, lr: 8, lw: .28 });
+      teilL(() => { cx.beginPath(); cx.ellipse(K[0] - 2.2, K[1] + .6, .85, 1.25, .2, 0, 7); }, { ...HAUTF, hell: '#f6c2a6', lx: K[0] - 2, ly: K[1], lr: 2, lw: .2 });
+      glowL(K[0] + .8, K[1] + 1.6, 1.5, 'rgba(255,110,120,.3)'); glowL(K[0] + 3.6, K[1] + 1.3, .9, 'rgba(255,110,120,.24)');
+      // Augen
+      const iris = stern ? '#ffc83a' : '#2ad6ff', irisD = stern ? '#9a5a08' : '#0a5a96';
+      const auge = (x, y, rx, ry) => {
+        if (blinzel > 0) { cx.strokeStyle = '#1a1028'; cx.lineWidth = .32; cx.beginPath(); cx.moveTo(x - rx, y + .2); cx.quadraticCurveTo(x, y + ry * .5, x + rx, y); cx.stroke(); return; }
+        cx.save(); cx.beginPath(); cx.moveTo(x - rx, y + .1); cx.bezierCurveTo(x - rx * .6, y - ry * 1.05, x + rx * .6, y - ry * 1.05, x + rx, y - .15 * ry); cx.bezierCurveTo(x + rx * .6, y + ry * .9, x - rx * .6, y + ry * .9, x - rx, y + .1); cx.closePath();
+        cx.fillStyle = '#fbfdff'; cx.fill(); cx.clip();
+        const g = cx.createRadialGradient(x + rx * .15, y - ry * .2, .05, x + rx * .1, y, ry * .95); g.addColorStop(0, '#f0fdff'); g.addColorStop(.35, iris); g.addColorStop(1, irisD);
+        cx.fillStyle = g; cx.beginPath(); cx.ellipse(x + rx * .12, y + .05, rx * .68, ry * .82, 0, 0, 7); cx.fill();
+        cx.fillStyle = '#071226'; cx.beginPath(); cx.ellipse(x + rx * .15, y + .05, rx * .3, ry * .38, 0, 0, 7); cx.fill();
+        cx.fillStyle = 'rgba(20,30,60,.3)'; cx.fillRect(x - rx, y - ry, rx * 2, ry * .45); cx.restore();
+        cx.fillStyle = '#fff'; cx.beginPath(); cx.ellipse(x + rx * .4, y - ry * .35, rx * .2, ry * .18, 0, 0, 7); cx.fill();
+        cx.strokeStyle = '#1a1028'; cx.lineWidth = .34; cx.lineCap = 'round'; cx.beginPath(); cx.moveTo(x - rx * 1.05, y + .15); cx.bezierCurveTo(x - rx * .6, y - ry * 1.1, x + rx * .6, y - ry * 1.1, x + rx * 1.05, y - .2 * ry); cx.lineTo(x + rx * 1.35, y - ry * .55); cx.stroke(); };
+      auge(K[0] + .9, K[1] - .5, 1.05, 1.3); auge(K[0] + 3.5, K[1] - .6, .62, 1.18);
+      cx.strokeStyle = stern ? '#c89020' : '#5a9ad8'; cx.lineWidth = .34; cx.lineCap = 'round';
+      cx.beginPath(); cx.moveTo(K[0] - .3, K[1] - 2.3); cx.quadraticCurveTo(K[0] + 1, K[1] - 2.9, K[0] + 2, K[1] - 2.4); cx.stroke();
+      cx.beginPath(); cx.moveTo(K[0] + 3, K[1] - 2.5); cx.quadraticCurveTo(K[0] + 3.7, K[1] - 2.8, K[0] + 4.1, K[1] - 2.3); cx.stroke();
+      cx.strokeStyle = 'rgba(170,90,70,.6)'; cx.lineWidth = .22; cx.beginPath(); cx.moveTo(K[0] + 3, K[1] + .3); cx.quadraticCurveTo(K[0] + 3.4, K[1] + 1.1, K[0] + 2.8, K[1] + 1.3); cx.stroke();
+      cx.fillStyle = '#a8404a'; cx.beginPath(); cx.moveTo(K[0] + 1.4, K[1] + 2.3); cx.quadraticCurveTo(K[0] + 2.4, K[1] + 3.3, K[0] + 3.3, K[1] + 2.2); cx.quadraticCurveTo(K[0] + 2.4, K[1] + 2.6, K[0] + 1.4, K[1] + 2.3); cx.fill();
+      // Haare vorn
+      const strang = (pts, b, hellC, dunkelC) => { cx.beginPath(); cx.moveTo(pts[0], pts[1]); cx.bezierCurveTo(pts[2], pts[3], pts[4], pts[5], pts[6], pts[7]); cx.bezierCurveTo(pts[4] + b * .6, pts[5] + b, pts[2] + b * .4, pts[3] + b * 1.2, pts[0] + b, pts[1] + b * .3); cx.closePath();
+        const g = cx.createLinearGradient(pts[0], pts[1], pts[6], pts[7]); g.addColorStop(0, hellC); g.addColorStop(1, dunkelC); cx.fillStyle = g; cx.fill(); cx.strokeStyle = stern ? 'rgba(170,110,20,.55)' : 'rgba(50,110,190,.55)'; cx.lineWidth = .18; cx.stroke(); };
+      teilL(() => { cx.beginPath(); cx.moveTo(K[0] - 3.8, K[1] - 1); cx.bezierCurveTo(K[0] - 4.4, K[1] - 5.6, K[0] + 1, K[1] - 7.2, K[0] + 4, K[1] - 4.4); cx.quadraticCurveTo(K[0] + 5, K[1] - 3, K[0] + 4.7, K[1] - 1.6);
+        cx.quadraticCurveTo(K[0] + 3.6, K[1] - 2.6, K[0] + 2.6, K[1] - 2.2); cx.quadraticCurveTo(K[0] + 1.6, K[1] - 3.4, K[0] + .4, K[1] - 2.6); cx.quadraticCurveTo(K[0] - .8, K[1] - 3.2, K[0] - 1.6, K[1] - 1.8); cx.quadraticCurveTo(K[0] - 2.6, K[1] - 1, K[0] - 3.8, K[1] - 1); cx.closePath(); },
+        { hell: HAAR[0], mittel: HAAR[1], dunkel: HAAR[2], rand: stern ? '#b07810' : '#3a78b8', rim: '#ffffff', lx: K[0] + 2, ly: K[1] - 6, lr: 9, lw: .26 });
+      for (let i = 0; i < 4; i++) { const y = K[1] - 5 + i * 1.1; strang([K[0] - 1.4 - i * .5, y, K[0] - 3.4 - i * .4, y - 1.4 + i * .3, K[0] - 5.6 - i * .5, y - .6 + i * .4, K[0] - 8.4 - i * .8, y - 1.6 + i * .7 + (1 - wind) * 2], .7, HAAR[0], stern ? 'rgba(255,210,100,.6)' : 'rgba(120,210,255,.55)'); }
+      for (const [x0, y0, x1, y1] of [[K[0] + .6, K[1] - 4.4, K[0] + 2.2, K[1] - 1.4], [K[0] + 2.2, K[1] - 4.6, K[0] + 4, K[1] - 1.8], [K[0] + 3.4, K[1] - 4, K[0] + 5.2, K[1] - 2.4], [K[0] - .8, K[1] - 4.2, K[0] + .2, K[1] - 1.8]])
+        strang([x0 - 1, y0, x0 + .2, y0 + .2, x1 - .6, y1 - 1.4, x1, y1], .9, HAAR[0], stern ? '#ffd24a' : '#8ad4ff');
+      strang([K[0] - 1.6, K[1] - 2.6, K[0] - 2, K[1] - .4, K[0] - 1.6, K[1] + 1.6, K[0] - .8, K[1] + 3.2], .9, HAAR[0], stern ? '#f0b030' : '#7ac4f4');
+      glowL(K[0] + 1, K[1] - 5.5, stern ? 8 : 5, stern ? 'rgba(255,220,120,.4)' : 'rgba(160,230,255,.3)');
+      if (KOS.hut && KOS.hut !== 'keiner') { cx.save(); cx.translate(K[0] + .6, K[1] - 4.2); cx.scale(.5, .5); hut(KOS.hut, F); cx.restore(); }
+      cx.restore();
+      // naher Arm
+      gliedL(schV, ellV, handV, 1.55, 1.18, .98, AERMEL);
+      leuchtL([schV[0] + .9, schV[1] + .6, ellV[0] + 1.1, ellV[1] - .2, ellV[0] + .6, ellV[1] + 1.2], NAHT, .24);
+      teilL(() => { cx.beginPath(); cx.ellipse(handV[0], handV[1], 1.25, 1.35, .3, 0, 7); }, { ...STIEFEL, lx: handV[0] + .6, ly: handV[1] - .4, lr: 2.4 });
+      if (feuer || wurf > 0) glowL(handV[0], handV[1], 5, feuer ? 'rgba(255,170,80,.8)' : 'rgba(255,235,170,.6)');
+    });
+    // Verwandlung beim Stern: goldene Funken wirbeln spiralförmig um Lumen
+    if (o.morphStern) { const k = 1 - o.mp;
+      for (let i = 0; i < 14; i++) { const h = ((i / 14 + k * 1.4) % 1), w = h * Math.PI * 6 + i, r = 9 - h * 3;
+        cx.globalAlpha = Math.sin(h * Math.PI) * .9; funkelL(Math.cos(w) * r + 1, -h * 42, .9 + (i % 3) * .3, i % 2 ? '#fff3b0' : '#ffd24a'); }
+      cx.globalAlpha = 1; }
+    cx.restore();
   }
   const rnd2 = (a, b) => { const v = Math.sin(a * 91.7 + b * 47.3) * 43758.5453; return v - Math.floor(v); };
   function hut(art, F) {
