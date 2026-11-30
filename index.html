@@ -8153,7 +8153,7 @@ setLang();menuSignature='';updateInterface();
     return;
   }
   window.__traumsprungDreamGateInstalled=true;
-  const VERSION='1.0 (Build 118)';
+  const VERSION='1.0 (Build 119)';
   const KEY_TIME='traumsprung-playtime-v1';
   const KEY_NAME='traumsprung-menu-nickname-v1';
   const KEY_DREAM='traumsprung-menu-realm-v1';
@@ -19379,8 +19379,9 @@ setLang();menuSignature='';updateInterface();
       if (AN.nmPulseT > 0) AN.nmPulseT--;
       AN.nmBulk += ((nm ? 1 : 0) - AN.nmBulk) * .16;
     }
-    const bulk = AN.nmBulk, bulkPuls = AN.nmPulseT > 0 ? Math.sin(AN.nmPulseT / 20 * Math.PI) * .22 : 0;
-    const BULK = 1 + bulk * .4 + bulkPuls, hipW = .4 + bulk * .22;
+    // 4.0-p80: auf Wunsch noch deutlich muskulöser (stärkerer Faktor + stärkeres Aufbäumen)
+    const bulk = AN.nmBulk, bulkPuls = AN.nmPulseT > 0 ? Math.sin(AN.nmPulseT / 20 * Math.PI) * .34 : 0;
+    const BULK = 1 + bulk * .7 + bulkPuls, hipW = .4 + bulk * .4;
     cx.save(); cx.scale(.92, .92);   // 4.0-p69: einen Kopf größer (Wunsch); Trefferfläche unverändert
     // Gelenke aus den Schlüsselposen
     const LS = 7.4, LU = 7.4, OA = 5.4, UA = 4.8;
@@ -19412,7 +19413,7 @@ setLang();menuSignature='';updateInterface();
     const lean = q.lean * GRAD + (imZyklus ? schaukel * .05 : 0);
     const kneeV = [H[0] + hipW + bN[0], HY + bN[1]], fussV = [H[0] + hipW + bN[2], HY + bN[3]], kneeH = [H[0] - hipW + bF[0], HY + bF[1]], fussH = [H[0] - hipW + bF[2], HY + bF[3]];
     const arm = (sh, u, e) => { const a = u * GRAD, b = (u + e) * GRAD, el = [sh[0] + OA * Math.sin(a), sh[1] + OA * Math.cos(a)]; return [el, [el[0] + UA * Math.sin(b), el[1] + UA * Math.cos(b)]]; };
-    const schH = [S[0] - 1, S[1] + 1.4], schV = [S[0] + .3, S[1] + 1.2];
+    const schH = [S[0] - 1 - bulk * .9, S[1] + 1.4], schV = [S[0] + .3 + bulk * .9, S[1] + 1.2];   // 4.0-p80: Schultern wandern mit dem breiteren Rumpf nach außen
     const [ellH, handH] = arm(schH, q.uB, AN.armBLag ?? q.eB), [ellV, handV] = arm(schV, q.uF, AN.armFLag ?? q.eF);
     const oben = fn => { cx.save(); cx.translate(H[0], H[1]); cx.rotate(lean); cx.translate(-H[0], -H[1]); fn(); cx.restore(); };
     const boot = (f, fuss, fern) => teilL(() => { cx.beginPath(); cx.save(); cx.translate(f[0], f[1]); cx.rotate(-fuss * GRAD); cx.moveTo(-1.5, -2.6); cx.lineTo(-1.7, .3); cx.quadraticCurveTo(-1.5, 1, -.7, 1); cx.lineTo(3.4, 1); cx.quadraticCurveTo(4.3, .7, 3.9, -.4); cx.quadraticCurveTo(2.4, -1.5, 1.3, -1.7); cx.lineTo(1.3, -2.6); cx.restore(); },
@@ -19428,7 +19429,7 @@ setLang();menuSignature='';updateInterface();
     boot(fussH, q.fB, true);
     // ── Rumpf mit Nähten, Kragen, Emblem ──
     oben(() => {
-      cx.save(); cx.translate(H[0], H[1]); cx.scale(1 + bulk * .26, 1 + bulk * .1); cx.translate(-H[0], -H[1]);   // 4.0-p79: breiterer, kräftigerer Rumpf im Albtraum
+      cx.save(); cx.translate(H[0], H[1]); cx.scale(1 + bulk * .42, 1 + bulk * .17); cx.translate(-H[0], -H[1]);   // 4.0-p80: breiterer, kräftigerer Rumpf im Albtraum (verstärkt)
       const rumpf = () => { cx.beginPath(); cx.moveTo(S[0] - 3.1, S[1] + .2); cx.bezierCurveTo(S[0] - 3.9, S[1] + 4, H[0] - 2.8, H[1] - 4, H[0] - 2.5, H[1] - .6);
         cx.quadraticCurveTo(H[0] - 2.8, H[1] + 1.8, H[0] - 1.6, H[1] + 2.2); cx.lineTo(H[0] + 2.6, H[1] + 2); cx.quadraticCurveTo(H[0] + 3.4, H[1] + .8, H[0] + 2.8, H[1] - .8);
         cx.bezierCurveTo(H[0] + 3.4, H[1] - 5, S[0] + 4.4, S[1] + 4.6, S[0] + 3.4, S[1] + .4); cx.quadraticCurveTo(S[0] + .4, S[1] - 1.8, S[0] - 3.1, S[1] + .2); cx.closePath(); };
@@ -21074,7 +21075,7 @@ window.TRAUMSPRUNG_ZIEL = function (fx, fy) {
     const farbe = n ? '90,10,40' : stil().nebel, key = farbe; if (nebelCache[key]) return nebelCache[key];
     const k = document.createElement('canvas'); k.width = 150; k.height = 34; const c = k.getContext('2d');
     c.translate(75, 17); c.scale(1, 34 / 150);
-    const g = c.createRadialGradient(0, 0, 4, 0, 0, 120); g.addColorStop(0, `rgba(${farbe},.16)`); g.addColorStop(1, `rgba(${farbe},0)`);
+    const g = c.createRadialGradient(0, 0, 4, 0, 0, 120); g.addColorStop(0, `rgba(${farbe},.21)`); g.addColorStop(1, `rgba(${farbe},0)`);   // 4.0-p80: etwas dichterer Nebel (Wunsch: "mehr Grafik")
     c.fillStyle = g; c.beginPath(); c.arc(0, 0, 150, 0, 7); c.fill();
     return (nebelCache[key] = k);
   }
@@ -21085,7 +21086,7 @@ window.TRAUMSPRUNG_ZIEL = function (fx, fy) {
     const w = Math.max(64, Math.round(Wd / 4)), h = Math.max(32, Math.round(Hd / 4));
     const k = document.createElement('canvas'); k.width = w; k.height = h; const c = k.getContext('2d');
     const g = c.createRadialGradient(w / 2, h * .45, h * .42, w / 2, h * .5, h * .95);
-    g.addColorStop(0, 'rgba(10,4,24,0)'); g.addColorStop(1, n ? 'rgba(20,0,10,.5)' : 'rgba(14,6,34,.38)');
+    g.addColorStop(0, 'rgba(10,4,24,0)'); g.addColorStop(1, n ? 'rgba(20,0,10,.58)' : 'rgba(14,6,34,.46)');   // 4.0-p80: kräftigerer Bildrahmen (Wunsch: "mehr Grafik")
     c.fillStyle = g; c.fillRect(0, 0, w, h);
     return (vigCache[key] = k);
   }
@@ -21117,9 +21118,9 @@ window.TRAUMSPRUNG_ZIEL = function (fx, fy) {
       // Lichtstrahlen (nur Traum/wach)
       if (!spar() && !alb() && S.strahl) {
         c.globalCompositeOperation = 'lighter';
-        for (let i = 0; i < 5; i++) {
+        for (let i = 0; i < 7; i++) {   // 4.0-p80: mehr Lichtstrahlen (Wunsch: "mehr Grafik")
           const bx = ((i * 190 + 60 - cam * .15) % (VWz + 260) + VWz + 260) % (VWz + 260) - 120, sw = Math.sin(t / 140 + i * 1.7) * 18, br = 26 + (i % 3) * 18;
-          const a = .06 + .035 * Math.sin(t / 90 + i * 2.1);
+          const a = .075 + .04 * Math.sin(t / 90 + i * 2.1);
           g = c.createLinearGradient(bx, 0, bx + 120, BH * .8); g.addColorStop(0, `rgba(${S.strahl},0)`); g.addColorStop(.14, `rgba(${S.strahl},${a * 1.6})`); g.addColorStop(1, `rgba(${S.strahl},0)`);   /* 4.0-p54: oben weich auslaufen (im Hochformat sah man sonst harte Kanten am Himmelsrand) */
           c.fillStyle = g; c.beginPath(); c.moveTo(bx + sw, -10); c.lineTo(bx + br + sw, -10); c.lineTo(bx + br + 150, BH * .85); c.lineTo(bx + 110, BH * .85); c.closePath(); c.fill();
         }
@@ -21158,7 +21159,7 @@ window.TRAUMSPRUNG_ZIEL = function (fx, fy) {
       // schwebende Lichtstäubchen
       if (!spar()) {
         const VWz = VW / sceneZoom;
-        for (let i = 0; i < 26; i++) {
+        for (let i = 0; i < 34; i++) {   // 4.0-p80: mehr Lichtstäubchen (Wunsch: "mehr Grafik")
           const tief = .4 + rnd(i, 1) * .5, px = ((rnd(i, 2) * 1400 - cam * tief + t * (.12 + rnd(i, 3) * .2)) % (VWz + 60) + VWz + 60) % (VWz + 60) - 30;
           const fall = S.zug ? (((rnd(i, 4) * 420 + t * S.zug * (.25 + rnd(i, 5) * .35)) % 420) + 420) % 420 : rnd(i, 4) * 330;
           const py = (S.zug ? fall : 60 + fall) + Math.sin(t / (40 + i) + i) * 14, a = .25 + .45 * Math.abs(Math.sin(t / (30 + i * 2) + i));
