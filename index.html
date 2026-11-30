@@ -7181,12 +7181,21 @@ setLang();menuSignature='';updateInterface();
     sceneY=lastCamY;
   }
 
+  // 4.0-p110: dezente Kamerareaktion bei schweren Landungen (Briefing Punkt 7).
+  // Kein Bildschirmwackeln bei normalen Sprüngen, nur bei kräftigem Aufprall,
+  // und nie bei reduzierter Bewegung.
+  let wasGroundForLanding = true, fallVyBeforeLanding = 0;
+
   const priorUpd = upd;
   upd = function () {
     if (hitStop>0 && state==='play') {hitStop--;return;}
     const wasPlay=state==='play';
+    if (wasPlay && P) { wasGroundForLanding = !!P.ground; fallVyBeforeLanding = P.vy||0; }
     priorUpd();
     if (wasPlay && state==='play') {
+      if (P && !wasGroundForLanding && P.ground && fallVyBeforeLanding > 8.5 && !motionReduced.matches) {
+        shake = Math.max(shake, Math.min(4, (fallVyBeforeLanding - 8) * 1.1));
+      }
       cameraStep();
       if (cpReached && cpX !== previousCheckpoint) {
         previousCheckpoint = cpX;
@@ -8066,7 +8075,7 @@ setLang();menuSignature='';updateInterface();
     return;
   }
   window.__traumsprungDreamGateInstalled=true;
-  const VERSION='1.0 (Build 109)';
+  const VERSION='1.0 (Build 110)';
   const KEY_TIME='traumsprung-playtime-v1';
   const KEY_NAME='traumsprung-menu-nickname-v1';
   const KEY_DREAM='traumsprung-menu-realm-v1';
