@@ -7080,6 +7080,12 @@ setLang();menuSignature='';updateInterface();
   let introFrames = 0;
   const INTRO_FRAMES = 50;
 
+  // 4.0-p73: kurze Kamerafahrt zum Boss beim Aktivieren der Arena (Briefing
+  // Punkt 7/10: cinematische Einführung). Nur die Kamera schwenkt kurz zum
+  // Boss, die Steuerung bleibt die ganze Zeit normal aktiv – kein Einfrieren.
+  let bossWasAct = false, bossIntroFrames = 0;
+  const BOSS_INTRO_FRAMES = 44;
+
   function burst(kind, x, y) {
     if (motionReduced.matches) return;
     flashFrames = kind === 'boss' ? 9 : 13;
@@ -7169,6 +7175,7 @@ setLang();menuSignature='';updateInterface();
     lastCamY = null; lookCur = 0;
     hitStop = flashFrames = 0;
     if (!RESP && level > 0 && !motionReduced.matches) introFrames = INTRO_FRAMES;
+    bossWasAct = false; bossIntroFrames = 0;
     return result;
   };
 
@@ -7176,6 +7183,13 @@ setLang();menuSignature='';updateInterface();
     if (!P || state !== 'play') return;
     const viewWidth = VW/sceneZoom;
     const max = Math.max(0, W*T-viewWidth);
+
+    // Boss-Aktivierung erkennen: kurzer Kameraschwenk zum Boss, Steuerung bleibt aktiv.
+    const nowAct = !!(boss && boss.act && !boss.dead);
+    if (nowAct && !bossWasAct && !motionReduced.matches) bossIntroFrames = BOSS_INTRO_FRAMES;
+    bossWasAct = nowAct;
+    if (bossIntroFrames > 0) bossIntroFrames--;
+
     // 3.0: Vorausschau gleitet langsam (vorher schwenkte die Kamera bei jedem
     // Richtungstipp sofort bis zu 84 px hin und her).
     const look = Math.max(-params.lookAheadMax,
@@ -7191,9 +7205,16 @@ setLang();menuSignature='';updateInterface();
         Math.min(viewWidth*.16, (boss.x+boss.w*.5-P.x)*.14));
       target += gap;
     }
+    if (bossIntroFrames > 0 && boss) {
+      // Während der kurzen Einführung schwenkt die Kamera weiter Richtung Boss,
+      // aber nie so weit, dass der Spieler ganz aus dem Bild fällt.
+      const bossTarget = Math.max(0, Math.min(max, boss.x+boss.w*.5-viewWidth*.5));
+      const w = bossIntroFrames/BOSS_INTRO_FRAMES;
+      target = target*(1-w) + bossTarget*w;
+    }
     target = Math.max(0, Math.min(max,target));
     // 3.0: gleiche Nachführung am Boden und in der Luft (vorher ruckte sie beim Abspringen).
-    const lerp = bossActive ? params.cameraBossLerp : params.cameraGroundLerp;
+    const lerp = bossIntroFrames > 0 ? params.cameraBossLerp : (bossActive ? params.cameraBossLerp : params.cameraGroundLerp);
     cam += (target-cam)*lerp;
     if (Math.abs(cam-target)<.2) cam=target;
 
@@ -8105,7 +8126,7 @@ setLang();menuSignature='';updateInterface();
     return;
   }
   window.__traumsprungDreamGateInstalled=true;
-  const VERSION='1.0 (Build 111)';
+  const VERSION='1.0 (Build 112)';
   const KEY_TIME='traumsprung-playtime-v1';
   const KEY_NAME='traumsprung-menu-nickname-v1';
   const KEY_DREAM='traumsprung-menu-realm-v1';
