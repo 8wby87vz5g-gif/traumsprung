@@ -294,6 +294,33 @@ body.immersive-play{
   #gd-intro-fade { display:none; }
 }
 
+/* 4.0-p79: Albtraum-Stimmung – düsterere, nebligere Atmosphäre im Albtraum (Vorbild: Inside).
+   Zwei nicht-interaktive Ebenen über dem Spielfeld, unter dem HUD; bestehende Albtraum-Farben
+   (roter Mond/Nebel) bleiben, wirken durch die zusätzliche Verdunkelung nur gedämpfter/kontrastreicher. */
+#at-dunkel, #at-nebel {
+  position: absolute; inset: 0; z-index: 4; pointer-events: none; opacity: 0;
+  transition: opacity 1.1s ease;
+}
+#at-dunkel {
+  background: radial-gradient(ellipse at 50% 40%, rgba(6,4,14,0) 34%, rgba(6,4,14,.6) 100%);
+}
+#at-nebel {
+  background: linear-gradient(180deg, rgba(14,12,26,.16), rgba(8,7,18,.4) 68%, rgba(5,4,13,.58));
+  mix-blend-mode: multiply; overflow: hidden;
+}
+#at-nebel::before, #at-nebel::after {
+  content: ''; position: absolute; left: -15%; right: -15%; height: 46%;
+  background: radial-gradient(ellipse at 50% 100%, rgba(120,130,160,.3), rgba(120,130,160,0) 72%);
+  filter: blur(1.5px);
+}
+#at-nebel::before { bottom: -8%; animation: at-drift1 42s linear infinite; }
+#at-nebel::after { bottom: 4%; opacity: .55; animation: at-drift2 58s linear infinite reverse; }
+@keyframes at-drift1 { from { transform: translateX(-6%); } to { transform: translateX(6%); } }
+@keyframes at-drift2 { from { transform: translateX(5%); } to { transform: translateX(-5%); } }
+@media (prefers-reduced-motion: reduce) {
+  #at-nebel::before, #at-nebel::after { animation: none; }
+}
+
 /* Traumsprung Art Direction 1.4 – luminous illustrated fantasy.
    Append last in <style>. No change to game element sizing or click handlers. */
 :root {
@@ -8126,7 +8153,7 @@ setLang();menuSignature='';updateInterface();
     return;
   }
   window.__traumsprungDreamGateInstalled=true;
-  const VERSION='1.0 (Build 117)';
+  const VERSION='1.0 (Build 118)';
   const KEY_TIME='traumsprung-playtime-v1';
   const KEY_NAME='traumsprung-menu-nickname-v1';
   const KEY_DREAM='traumsprung-menu-realm-v1';
@@ -17041,6 +17068,39 @@ setLang();menuSignature='';updateInterface();
   window.TRAUMSPRUNG_WELTWECHSEL = { wechsel, zurueck, freiwillig: () => freiwillig && dreamPhase === 2, gesperrt, schatten: () => schatten, monde: () => monde };
 })();
 
+</script><script>/* src/systems/albtraum-stimmung-40.js */
+/* Traumsprung 4.0-p79 – Albtraum-Stimmung: düsterere, neblige Atmosphäre im Albtraum.
+ * Vorbild (Wunsch): INSIDE – dunkle, kontrastreiche Welt mit weichem Nebel statt harter Kanten.
+ * Zwei rein optische, nicht-interaktive Ebenen über dem Spielfeld (CSS, keine Canvas-Änderung):
+ *  - #at-dunkel: dunkle Vignette (Bildränder dunkler, Mitte bleibt lesbar)
+ *  - #at-nebel:  zwei langsam driftende Nebelbänder am unteren Bildrand
+ * Beide blenden weich ein/aus, sobald dreamPhase 2 (Albtraum) beginnt/endet. Die bestehende
+ * Albtraum-Farbgebung (blutroter Mond/Nebel aus albtraum-30.js) bleibt unverändert – diese Ebenen
+ * legen sich nur zusätzlich darüber und machen das Bild dunkler/nebliger, nicht bunter.
+ * Keine neue Spiellogik, keine Kosten, keine Änderung an Steuerung oder Trefferfläche.
+ */
+'use strict';
+(function () {
+  if (typeof upd !== 'function') return;
+  const shell = document.getElementById('shell');
+  if (!shell) return;
+  const dunkel = document.createElement('div'); dunkel.id = 'at-dunkel'; dunkel.setAttribute('aria-hidden', 'true');
+  const nebel = document.createElement('div'); nebel.id = 'at-nebel'; nebel.setAttribute('aria-hidden', 'true');
+  shell.appendChild(dunkel); shell.appendChild(nebel);
+
+  const priorUpd = upd;
+  upd = function () {
+    const r = priorUpd.apply(this, arguments);
+    const an = state === 'play' && typeof dreamPhase !== 'undefined' && dreamPhase === 2;
+    const op = an ? '1' : '0';
+    if (dunkel.dataset.an !== op) {
+      dunkel.dataset.an = op;
+      dunkel.style.opacity = op; nebel.style.opacity = op;
+    }
+    return r;
+  };
+})();
+
 </script><script>/* src/systems/stern-40.js */
 /* Traumsprung 4.0-p10 – Sternverwandlung mit großem Auftritt.
  *
@@ -19308,6 +19368,19 @@ setLang();menuSignature='';updateInterface();
     const HOSE = { hell: '#4a5ab0', mittel: '#2a3478', dunkel: '#141a44', rand: '#0c1030', rim: '#7ae8ff' };
     const STIEFEL = { hell: '#e9f6ff', mittel: '#b8d4f4', dunkel: '#5a74b8', rand: '#34447a', rim: '#bff6ff' };
     const HAAR = stern ? ['#fffbe8', '#ffe28a', '#f0a020'] : ['#ffffff', '#d4f4ff', '#6ab4ef'];
+    // 4.0-p79: "Hulk-Prinzip" (Wunsch) – nach der Verwandlung in den Albtraum wirkt Lumen muskulöser/
+    // kräftiger: Schultern, Rumpf und Gliedmaßen werden dicker/breiter gezeichnet, mit einem kurzen
+    // Aufbäumen im Moment der Verwandlung. Reine Optik: Trefferfläche (22×28), Fußpunkt, Foot-Locking
+    // und Steuerung bleiben exakt unverändert – nur das Zeichnen der Figur ändert sich.
+    if (AN.nmBulk === undefined) { AN.nmBulk = nm ? 1 : 0; AN.nmPrev = nm; AN.nmPulseT = 0; AN.bulkT = -1; }
+    if (AN.bulkT !== t) {
+      AN.bulkT = t;
+      if (nm !== AN.nmPrev) { AN.nmPrev = nm; AN.nmPulseT = 20; }
+      if (AN.nmPulseT > 0) AN.nmPulseT--;
+      AN.nmBulk += ((nm ? 1 : 0) - AN.nmBulk) * .16;
+    }
+    const bulk = AN.nmBulk, bulkPuls = AN.nmPulseT > 0 ? Math.sin(AN.nmPulseT / 20 * Math.PI) * .22 : 0;
+    const BULK = 1 + bulk * .4 + bulkPuls, hipW = .4 + bulk * .22;
     cx.save(); cx.scale(.92, .92);   // 4.0-p69: einen Kopf größer (Wunsch); Trefferfläche unverändert
     // Gelenke aus den Schlüsselposen
     const LS = 7.4, LU = 7.4, OA = 5.4, UA = 4.8;
@@ -19337,7 +19410,7 @@ setLang();menuSignature='';updateInterface();
     // 4.0-p77: leichte Gegenrotation des Oberkörpers im Schritttakt (Weight Transfer) –
     // der Oberkörper wiegt minimal mit, statt starr auf der Hüfte zu sitzen.
     const lean = q.lean * GRAD + (imZyklus ? schaukel * .05 : 0);
-    const kneeV = [H[0] + .4 + bN[0], HY + bN[1]], fussV = [H[0] + .4 + bN[2], HY + bN[3]], kneeH = [H[0] - .4 + bF[0], HY + bF[1]], fussH = [H[0] - .4 + bF[2], HY + bF[3]];
+    const kneeV = [H[0] + hipW + bN[0], HY + bN[1]], fussV = [H[0] + hipW + bN[2], HY + bN[3]], kneeH = [H[0] - hipW + bF[0], HY + bF[1]], fussH = [H[0] - hipW + bF[2], HY + bF[3]];
     const arm = (sh, u, e) => { const a = u * GRAD, b = (u + e) * GRAD, el = [sh[0] + OA * Math.sin(a), sh[1] + OA * Math.cos(a)]; return [el, [el[0] + UA * Math.sin(b), el[1] + UA * Math.cos(b)]]; };
     const schH = [S[0] - 1, S[1] + 1.4], schV = [S[0] + .3, S[1] + 1.2];
     const [ellH, handH] = arm(schH, q.uB, AN.armBLag ?? q.eB), [ellV, handV] = arm(schV, q.uF, AN.armFLag ?? q.eF);
@@ -19349,12 +19422,13 @@ setLang();menuSignature='';updateInterface();
     const wind = Math.min(1, schalWind);
     const landW = AN.landT < 24 ? AN.landS * Math.max(0, 1 - AN.landT / 24) : 0;
     // ── ferner Arm, fernes Bein ──
-    oben(() => { gliedL(schH, ellH, handH, 1.45, 1.12, .92, { ...AERMEL, hell: '#dfe8fb', mittel: '#b0c2e8', dunkel: '#5a70ac' });
-      teilL(() => { cx.beginPath(); cx.ellipse(handH[0], handH[1], 1.2, 1.1, 0, 0, 7); }, { ...STIEFEL, hell: '#cfe0f6', lx: handH[0] + .6, ly: handH[1] - .8, lr: 2.4 }); });
-    gliedL([H[0] - .4, H[1]], kneeH, fussH, 2.1, 1.45, 1.12, { ...HOSE, hell: '#38448c', mittel: '#1e2660', dunkel: '#0c1030' });
+    oben(() => { gliedL(schH, ellH, handH, 1.45 * BULK, 1.12 * BULK, .92 * BULK, { ...AERMEL, hell: '#dfe8fb', mittel: '#b0c2e8', dunkel: '#5a70ac' });
+      teilL(() => { cx.beginPath(); cx.ellipse(handH[0], handH[1], 1.2 * BULK, 1.1 * BULK, 0, 0, 7); }, { ...STIEFEL, hell: '#cfe0f6', lx: handH[0] + .6, ly: handH[1] - .8, lr: 2.4 }); });
+    gliedL([H[0] - hipW, H[1]], kneeH, fussH, 2.1 * BULK, 1.45 * BULK, 1.12 * BULK, { ...HOSE, hell: '#38448c', mittel: '#1e2660', dunkel: '#0c1030' });
     boot(fussH, q.fB, true);
     // ── Rumpf mit Nähten, Kragen, Emblem ──
     oben(() => {
+      cx.save(); cx.translate(H[0], H[1]); cx.scale(1 + bulk * .26, 1 + bulk * .1); cx.translate(-H[0], -H[1]);   // 4.0-p79: breiterer, kräftigerer Rumpf im Albtraum
       const rumpf = () => { cx.beginPath(); cx.moveTo(S[0] - 3.1, S[1] + .2); cx.bezierCurveTo(S[0] - 3.9, S[1] + 4, H[0] - 2.8, H[1] - 4, H[0] - 2.5, H[1] - .6);
         cx.quadraticCurveTo(H[0] - 2.8, H[1] + 1.8, H[0] - 1.6, H[1] + 2.2); cx.lineTo(H[0] + 2.6, H[1] + 2); cx.quadraticCurveTo(H[0] + 3.4, H[1] + .8, H[0] + 2.8, H[1] - .8);
         cx.bezierCurveTo(H[0] + 3.4, H[1] - 5, S[0] + 4.4, S[1] + 4.6, S[0] + 3.4, S[1] + .4); cx.quadraticCurveTo(S[0] + .4, S[1] - 1.8, S[0] - 3.1, S[1] + .2); cx.closePath(); };
@@ -19368,9 +19442,10 @@ setLang();menuSignature='';updateInterface();
       if (stern) for (let i = 0; i < 7; i++) { const px = S[0] - 2.4 + rnd2(i, 1) * 5.6, py = S[1] + 1.5 + rnd2(i, 2) * 7; cx.globalAlpha = .4 + .6 * Math.abs(Math.sin(t / 12 + i * 1.7)); funkelL(px, py, .4, '#fff6c8'); } cx.globalAlpha = 1;
       // 4.0-p70: kein Stern-Emblem mehr (Wunsch); im Albtraum bleibt ein weiches Licht vor der Brust
       if (nm || feuer) glowL(S[0] + 1.9, S[1] + 4.4, (nm ? 6 + 8 * licht : 5) * (feuer ? 1.2 : 1), feuer ? `rgba(255,160,70,${.4 * hell + .1})` : `rgba(255,225,150,${.45 * hell + .08})`);
+      cx.restore();
     });
     // ── nahes Bein ──
-    gliedL([H[0] + .4, H[1]], kneeV, fussV, 2.2, 1.5, 1.15, HOSE);
+    gliedL([H[0] + hipW, H[1]], kneeV, fussV, 2.2 * BULK, 1.5 * BULK, 1.15 * BULK, HOSE);
     leuchtL([H[0] + 1.8, H[1] + 1, kneeV[0] + .4, kneeV[1] - 1, kneeV[0] + 1.1, kneeV[1] + .4], NAHT, .26);
     boot(fussV, q.fF, false); sohle(fussV, q.fF);
     // ── Hals, Kopf, Gesicht, Haare, naher Arm ──
@@ -19419,9 +19494,9 @@ setLang();menuSignature='';updateInterface();
       if (KOS.hut && KOS.hut !== 'keiner') { cx.save(); cx.translate(K[0] + .6, K[1] - 4.2); cx.scale(.5, .5); hut(KOS.hut, F); cx.restore(); }
       cx.restore();
       // naher Arm
-      gliedL(schV, ellV, handV, 1.7, 1.3, 1.05, AERMEL);
+      gliedL(schV, ellV, handV, 1.7 * BULK, 1.3 * BULK, 1.05 * BULK, AERMEL);
       leuchtL([schV[0] + .9, schV[1] + .6, ellV[0] + 1.1, ellV[1] - .2, ellV[0] + .6, ellV[1] + 1.2], NAHT, .24);
-      teilL(() => { cx.beginPath(); cx.ellipse(handV[0], handV[1], 1.25, 1.35, .3, 0, 7); }, { ...STIEFEL, lx: handV[0] + .6, ly: handV[1] - .4, lr: 2.4 });
+      teilL(() => { cx.beginPath(); cx.ellipse(handV[0], handV[1], 1.25 * BULK, 1.35 * BULK, .3, 0, 7); }, { ...STIEFEL, lx: handV[0] + .6, ly: handV[1] - .4, lr: 2.4 });
       if (feuer || wurf > 0) glowL(handV[0], handV[1], 5, feuer ? 'rgba(255,170,80,.8)' : 'rgba(255,235,170,.6)');
     });
     // Verwandlung beim Stern: goldene Funken wirbeln spiralförmig um Lumen
